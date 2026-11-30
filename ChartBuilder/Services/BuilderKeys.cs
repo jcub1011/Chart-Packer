@@ -33,7 +33,6 @@ namespace ChartBuilder.Services
         public const string ToolSelect = "builder.tool.select";
         public const string ToolPlace = "builder.tool.place";
         public const string ToolErase = "builder.tool.erase";
-        public const string ToolPhrase = "builder.tool.phrase";
         public const string ToolTempo = "builder.tool.tempo";
         public const string ToolSync = "builder.tool.sync";
         // The id from when it aligned only the vocals, kept so a key the user has set for it still works.
@@ -115,7 +114,7 @@ namespace ChartBuilder.Services
 
         /// <summary>The tool actions, in the toolbar's order.</summary>
         public static IReadOnlyList<string> ToolActions { get; } =
-            [ToolSelect, ToolPlace, ToolErase, ToolPhrase, ToolTempo, ToolSync, ToolAlign];
+            [ToolSelect, ToolPlace, ToolErase, ToolTempo, ToolSync, ToolAlign];
 
         /// <summary>The lane keys 1 to 6, in the order of a highway's columns.</summary>
         public static IReadOnlyList<string> LaneActions { get; } =
@@ -166,10 +165,9 @@ namespace ChartBuilder.Services
             yield return Make(ToolSelect, Strings.KeyActionToolSelect, tools, Tools, "Alt+Digit1", yields: true);
             yield return Make(ToolPlace, Strings.KeyActionToolPlace, tools, Tools, "Alt+Digit2", yields: true);
             yield return Make(ToolErase, Strings.KeyActionToolErase, tools, Tools, "Alt+Digit3", yields: true);
-            yield return Make(ToolPhrase, Strings.KeyActionToolPhrase, tools, Tools, "Alt+Digit4", yields: true);
-            yield return Make(ToolTempo, Strings.KeyActionToolTempo, tools, Tools, "Alt+Digit5", yields: true);
-            yield return Make(ToolSync, Strings.KeyActionToolSync, tools, Tools, "Alt+Digit6", yields: true);
-            yield return Make(ToolAlign, Strings.KeyActionToolAlign, tools, Tools, "Alt+Digit7", yields: true);
+            yield return Make(ToolTempo, Strings.KeyActionToolTempo, tools, Tools, "Alt+Digit4", yields: true);
+            yield return Make(ToolSync, Strings.KeyActionToolSync, tools, Tools, "Alt+Digit5", yields: true);
+            yield return Make(ToolAlign, Strings.KeyActionToolAlign, tools, Tools, "Alt+Digit6", yields: true);
             yield return Make(LoopTool, Strings.KeyActionLoopTool, tools, Tools, "L", bare: true, hold: true);
 
             yield return Make(PlaytestToggle, Strings.KeyActionPlaytestToggle, playtest, Canvas, "P", bare: true, reserved: true);

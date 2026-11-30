@@ -7,7 +7,7 @@ using static ChartBuilder.Tests.Editing.EditorSessions;
 namespace ChartBuilder.Tests.Editing;
 
 /// <summary>
-/// Phrases in the editor (charter-spec C8, C3 item 4, §9): the Phrase tool and the kinds it draws, the phrase rail's
+/// Phrases in the editor (charter-spec C8, C3 item 4, §9): the phrase rail's drawing,
 /// selecting, moving, resizing and deleting, the S key, and the phrase fields of Properties, as the tools carry them out.
 /// </summary>
 [TestClass]
@@ -32,20 +32,19 @@ public sealed class PhraseEditingTests
 
     public static IEnumerable<object[]> RailDrawingTools =>
         from view in new[] { LaneView.Highway, LaneView.Timeline }
-        from tool in new[] { EditorTool.Select, EditorTool.Place, EditorTool.Phrase }
+        from tool in new[] { EditorTool.Select, EditorTool.Place }
         select new object[] { tool, view };
 
-    // The Phrase tool.
+    // Drawing phrases in the rail.
 
     [TestMethod]
     [DynamicData(nameof(FretKinds))]
-    public void DraggingWithThePhraseToolAddsAPhraseOfTheKindPickedOnTheGridAsOneStep(LaneView view, PhraseKind kind)
+    public void DraggingInTheRailAddsAPhraseOfTheRowsKindOnTheGridAsOneStep(LaneView view, PhraseKind kind)
     {
         var session = Of(Guitar());
-        session.Tool = EditorTool.Phrase;
-        session.PhraseKind = kind;
+        session.Tool = EditorTool.Select;
 
-        DragFromTo(session, At(session, 130, 1, view), At(session, 950, 3, view));
+        DragFromTo(session, RailAt(session, 130, kind, view), RailAt(session, 950, kind, view));
 
         var drawn = new Phrase(kind, 120, 840);
         Assert.AreSequenceEqual([drawn], Phrases(session, ChartInstrument.Guitar));
@@ -60,27 +59,11 @@ public sealed class PhraseEditingTests
     public void APhraseIsDrawnBackwardsAsWellAsForwards(LaneView view)
     {
         var session = Of(Guitar());
-        session.Tool = EditorTool.Phrase;
+        session.Tool = EditorTool.Select;
 
-        DragFromTo(session, At(session, 950, 2, view), At(session, 130, 2, view));
+        DragFromTo(session, RailAt(session, 950, PhraseKind.StarPower, view), RailAt(session, 130, PhraseKind.StarPower, view));
 
         Assert.AreSequenceEqual([new Phrase(PhraseKind.StarPower, 120, 840)], Phrases(session, ChartInstrument.Guitar));
-    }
-
-    [TestMethod]
-    [DynamicData(nameof(DrumKinds))]
-    public void EveryDrumKindIsDrawnAndRollsAndTrillsReachExpertOnly(LaneView view, PhraseKind kind)
-    {
-        // C6 item 6: new rolls and trills reach Expert only.
-        var session = Of(Drums(), focused: DrumsExpert);
-        session.Tool = EditorTool.Phrase;
-        session.PhraseKind = kind;
-
-        DragFromTo(session, At(session, 0, 1, view, DrumsExpert), At(session, 480, 2, view, DrumsExpert));
-
-        ChartDifficulty? lowest = kind is PhraseKind.Roll or PhraseKind.Trill ? ChartDifficulty.Expert : null;
-        Assert.AreSequenceEqual([new Phrase(kind, 0, 480, lowest)], Phrases(session, ChartInstrument.Drums));
-        Assert.IsNull(session.Status);
     }
 
     [TestMethod]
@@ -104,11 +87,10 @@ public sealed class PhraseEditingTests
         var chart = Drums();
         new AddTextEvent(null, TextEvent.Of(1920, "[coda]")).Apply(chart);
         var session = Of(chart, focused: DrumsExpert);
-        session.Tool = EditorTool.Phrase;
-        session.PhraseKind = PhraseKind.DrumFill;
+        session.Tool = EditorTool.Select;
 
-        DragFromTo(session, At(session, 0, 1, view, DrumsExpert), At(session, 960, 1, view, DrumsExpert));
-        DragFromTo(session, At(session, 1920, 1, view, DrumsExpert), At(session, 2880, 1, view, DrumsExpert));
+        DragFromTo(session, RailAt(session, 0, PhraseKind.DrumFill, view, DrumsExpert), RailAt(session, 960, PhraseKind.DrumFill, view, DrumsExpert));
+        DragFromTo(session, RailAt(session, 1920, PhraseKind.DrumFill, view, DrumsExpert), RailAt(session, 2880, PhraseKind.DrumFill, view, DrumsExpert));
 
         Assert.AreSequenceEqual(
             [new Phrase(PhraseKind.DrumFill, 0, 960), new Phrase(PhraseKind.BigRockEnding, 1920, 960)],
@@ -118,13 +100,13 @@ public sealed class PhraseEditingTests
 
     [TestMethod]
     [DynamicData(nameof(Views))]
-    public void AClickWithThePhraseToolAddsNothingAndSelectsNoPhrases(LaneView view)
+    public void AClickInTheLanesAddsNoPhraseAndSelectsNoPhrases(LaneView view)
     {
         var session = Of(Guitar());
         var phrase = new Phrase(PhraseKind.Solo, 0, 960);
         Add(session, ChartInstrument.Guitar, phrase);
         session.Selection.SelectPhrases(ChartInstrument.Guitar, [phrase]);
-        session.Tool = EditorTool.Phrase;
+        session.Tool = EditorTool.Select;
 
         Click(session, At(session, 1500, 1, view));
 
@@ -134,16 +116,16 @@ public sealed class PhraseEditingTests
     }
 
     [TestMethod]
-    public void AKindTheFocusedPartCantHaveIsRefusedInTheStatus()
+    [DynamicData(nameof(RailDrawTools))]
+    public void DraggingInTheLanesDrawsNoPhrase(EditorTool tool, LaneView view)
     {
         var session = Of(Guitar());
-        session.Tool = EditorTool.Phrase;
-        session.PhraseKind = PhraseKind.Roll;
+        session.Tool = tool;
 
-        DragFromTo(session, At(session, 0, 1), At(session, 480, 1));
+        DragFromTo(session, At(session, 130, 1, view), At(session, 950, 3, view));
 
         Assert.IsEmpty(Phrases(session, ChartInstrument.Guitar));
-        Assert.IsNotNull(session.Status);
+        Assert.IsFalse(session.Selection.HasPhrases);
     }
 
     [TestMethod]
@@ -161,25 +143,6 @@ public sealed class PhraseEditingTests
         Assert.AreEqual(PhraseKind.DrumFill, PhraseRail.RowOf(ChartInstrumentKind.Drums, PhraseKind.BigRockEnding));
         Assert.AreEqual(PhraseKind.BigRockEnding, PhraseRail.RowOf(ChartInstrumentKind.FiveFret, PhraseKind.BigRockEnding));
     }
-
-    [TestMethod]
-    public void AKindTheNewlyFocusedPartCantHaveFallsBackToStarPower()
-    {
-        var chart = Drums();
-        chart.AddPart(ChartInstrument.Guitar);
-        var session = Of(chart, focused: DrumsExpert);
-
-        session.PhraseKind = PhraseKind.Solo;
-        session.Focused = GuitarExpert;
-        Assert.AreEqual(PhraseKind.Solo, session.PhraseKind, "Both parts can have solos.");
-
-        session.Focused = DrumsExpert;
-        session.PhraseKind = PhraseKind.Trill;
-        session.Focused = GuitarExpert;
-        Assert.AreEqual(PhraseKind.StarPower, session.PhraseKind);
-    }
-
-    // The phrase rail.
 
     [TestMethod]
     [DynamicData(nameof(Views))]
@@ -233,14 +196,14 @@ public sealed class PhraseEditingTests
 
     [TestMethod]
     [DynamicData(nameof(Views))]
-    public void ThePhraseToolStartsDrawingOnTheGridWhereItsPressDraws(LaneView view)
+    public void APressInTheRailStartsDrawingOnTheGridWhereTheHoverLineIs(LaneView view)
     {
         // Where the canvas draws its line before a press.
         var session = Of(Guitar());
         var solo = new Phrase(PhraseKind.Solo, 480, 960);
         Add(session, ChartInstrument.Guitar, solo);
 
-        Assert.IsNull(session.Tools.PhraseDrawStart(At(session, 130, 1, view)), "Only the Phrase tool draws in the lanes.");
+        Assert.IsNull(session.Tools.PhraseDrawStart(At(session, 130, 1, view)), "Nothing draws in the lanes.");
 
         session.Tool = EditorTool.Select;
         Assert.AreEqual(1920L, session.Tools.PhraseDrawStart(RailAt(session, 1910, PhraseKind.Solo, view)), "The Select tool draws in an empty part of the rail.");
@@ -249,9 +212,6 @@ public sealed class PhraseEditingTests
         session.Tool = EditorTool.Place;
         Assert.AreEqual(1920L, session.Tools.PhraseDrawStart(RailAt(session, 1910, PhraseKind.Solo, view)), "As the Place tool does.");
 
-        session.Tool = EditorTool.Phrase;
-        Assert.AreEqual(120L, session.Tools.PhraseDrawStart(At(session, 130, 1, view)));
-        Assert.AreEqual(1920L, session.Tools.PhraseDrawStart(RailAt(session, 1910, PhraseKind.Solo, view)), "An empty part of the rail.");
         Assert.IsNull(session.Tools.PhraseDrawStart(RailAt(session, 600, PhraseKind.Solo, view)), "A press on a bar selects it.");
         Assert.IsNull(session.Tools.PhraseDrawStart(At(session, 130, null, view)), "Outside the lanes.");
     }
@@ -464,11 +424,11 @@ public sealed class PhraseEditingTests
 
     [TestMethod]
     [DynamicData(nameof(Views))]
-    public void ThePhraseToolDrawsNothingFromOutsideTheLanesAndTheRail(LaneView view)
+    public void NothingIsDrawnFromOutsideTheLanesAndTheRail(LaneView view)
     {
         // The labels' margin, the waveform's strip, the forcing marks' gap: no lane and no rail row.
         var session = Of(Guitar());
-        session.Tool = EditorTool.Phrase;
+        session.Tool = EditorTool.Select;
 
         DragFromTo(session, At(session, 0, null, view), At(session, 960, null, view));
 
@@ -495,26 +455,11 @@ public sealed class PhraseEditingTests
     }
 
     [TestMethod]
-    [DynamicData(nameof(Views))]
-    public void ThePhraseToolDrawsTheHoveredRowsKindInAnEmptyPartOfTheRail(LaneView view)
-    {
-        var session = Of(Guitar());
-        session.Tool = EditorTool.Phrase;
-        session.PhraseKind = PhraseKind.Solo;
-
-        DragFromTo(session, RailAt(session, 480, PhraseKind.StarPower, view), RailAt(session, 960, PhraseKind.StarPower, view));
-
-        Assert.AreSequenceEqual([new Phrase(PhraseKind.StarPower, 480, 480)], Phrases(session, ChartInstrument.Guitar));
-        Assert.AreEqual(PhraseKind.Solo, session.PhraseKind, "The picker stays as it was.");
-    }
-
-    [TestMethod]
     [DynamicData(nameof(RailDrawTools))]
-    public void DraggingAnEmptyRailRowWithoutThePhraseToolDrawsThatRowsKind(EditorTool tool, LaneView view)
+    public void DraggingAnEmptyRailRowDrawsThatRowsKind(EditorTool tool, LaneView view)
     {
         var session = Of(Guitar());
         session.Tool = tool;
-        session.PhraseKind = PhraseKind.StarPower;
 
         DragFromTo(session, RailAt(session, 480, PhraseKind.Solo, view), RailAt(session, 960, PhraseKind.Solo, view));
 
@@ -526,7 +471,7 @@ public sealed class PhraseEditingTests
 
     [TestMethod]
     [DynamicData(nameof(RailDrawTools))]
-    public void ClickingAnEmptyRailRowWithoutThePhraseToolStillClearsTheSelection(EditorTool tool, LaneView view)
+    public void ClickingAnEmptyRailRowStillClearsTheSelection(EditorTool tool, LaneView view)
     {
         var session = Of(Guitar());
         var phrase = new Phrase(PhraseKind.Solo, 0, 960);

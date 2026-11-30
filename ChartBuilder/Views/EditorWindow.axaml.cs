@@ -145,7 +145,7 @@ namespace ChartBuilder.Views
                 return true;
             });
 
-            // Alt and 1 to 6 pick the Select, Place, Erase, Phrase, Tempo and Sync tools, in the toolbar's order, wherever focus
+            // Alt and 1 to 6 pick the Select, Place, Erase, Tempo, Sync and Align tools, in the toolbar's order, wherever focus
             // is: on a lane, on a button, in a panel. Picking a tool is what its button does (a gesture under way is cancelled),
             // so it's allowed wherever the buttons are, a playtest or record pass included.
             foreach (string id in BuilderKeys.ToolActions)

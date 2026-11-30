@@ -289,7 +289,7 @@
                     </bctl:CenteredWrapPanel.Styles>
 
                     <!-- The editing tools (charter-spec §4.5: EditorTools), one picked at a time, as icons whose tips name
-                         them. Beside the Phrase tool is the kind of phrase it adds, of those the part in focus can have
+                         them. The phrase rail beside each lane draws phrases
                          (C8). Generate fills and Generate star power are in each lane's Edit menu, as they work on the
                          lane's part. -->
                     <Border Classes="toolbar-group">
@@ -324,24 +324,6 @@
                                 </ToolTip.Tip>
                                 <ctl:LineIcon Data="{StaticResource EraserStroke}" />
                             </ToggleButton>
-                            <ToggleButton Classes="tool" IsChecked="{Binding Editor.IsPhraseTool}" AutomationProperties.Name="{x:Static res:Strings.ToolPhrase}"
-                                          kb:Shortcut.Action="{x:Static svc:BuilderKeys.ToolPhrase}">
-                                <ToolTip.Tip>
-                                    <StackPanel MaxWidth="320" Spacing="4">
-                                        <TextBlock FontWeight="SemiBold" kb:Shortcut.Action="{x:Static svc:BuilderKeys.ToolPhrase}" kb:Shortcut.Text="{x:Static res:Strings.ToolPhrase}" />
-                                        <TextBlock TextWrapping="Wrap" Text="{x:Static res:Strings.ToolPhraseToolTip}" />
-                                    </StackPanel>
-                                </ToolTip.Tip>
-                                <ctl:LineIcon Data="{StaticResource HighlighterStroke}" />
-                            </ToggleButton>
-                            <ComboBox VerticalAlignment="Center"
-                                      Height="28"
-                                      MinWidth="124"
-                                      ItemsSource="{Binding Editor.PhraseKindChoices}"
-                                      SelectedItem="{Binding Editor.SelectedPhraseKind}"
-                                      DisplayMemberBinding="{Binding Label, x:DataType=vm:PhraseKindChoice}"
-                                      ToolTip.Tip="{x:Static res:Strings.ToolPhraseKindToolTip}"
-                                      AutomationProperties.Name="{x:Static res:Strings.ToolPhraseKindName}" />
                             <ToggleButton Classes="tool" IsChecked="{Binding Editor.IsTempoTool}" AutomationProperties.Name="{x:Static res:Strings.ToolTempo}"
                                           kb:Shortcut.Action="{x:Static svc:BuilderKeys.ToolTempo}">
                                 <ToolTip.Tip>

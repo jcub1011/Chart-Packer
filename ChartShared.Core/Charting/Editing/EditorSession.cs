@@ -12,7 +12,6 @@ public enum EditorTool
     Select,
     Place,
     Erase,
-    Phrase,
     Tempo,
 
     /// <summary>Drags out a synchronized region (<see cref="SyncRegion"/>).</summary>
@@ -369,23 +368,6 @@ public sealed class EditorSession
         }
     }
 
-    /// <summary>
-    /// The kind of phrase the Phrase tool draws, of those offered for the focused part (<see cref="ToolKindsOf"/>), or disco
-    /// flip on Pro drums. When the focus moves to a part that isn't offered it, or the drums stop being Pro, it goes back
-    /// to star power.
-    /// </summary>
-    public RailKind PhraseKind
-    {
-        get;
-        set
-        {
-            if (field == value)
-                return;
-            field = value;
-            RaiseState();
-        }
-    }
-
     /// <summary>What the Place tool makes of a note it puts down: the chord's type, an open note, a sustain, a tom and so on.</summary>
     public PlaceOptions Placing
     {
@@ -434,7 +416,6 @@ public sealed class EditorSession
             if (field == value)
                 return;
             field = value;
-            KeepPhraseKindOffered();
             if (Tool == EditorTool.Align)
                 Alignment.Refresh();
             RaiseState();
@@ -544,7 +525,7 @@ public sealed class EditorSession
     public int StoredLane(ChartTrackKey key, long tick, int shown) => ShownLane(key, tick, shown);
 
     /// <summary>
-    /// The kinds the Phrase tool offers for <paramref name="instrument"/>'s part (charter-spec C8): its rail's rows, with
+    /// The kinds the phrase rail draws for <paramref name="instrument"/>'s part (charter-spec C8): its rail's rows, with
     /// disco flip only on Pro drums (<see cref="PhraseRail.ToolKindsOf"/>).
     /// </summary>
     public IReadOnlyList<RailKind> ToolKindsOf(ChartInstrument instrument)
@@ -846,7 +827,6 @@ public sealed class EditorSession
         if (!isPreview)
         {
             Selection.Reconcile();
-            KeepPhraseKindOffered();
             Reduce.OnChanged();
             Sync.OnChanged();
             if (Tool == EditorTool.Align)
@@ -855,13 +835,6 @@ public sealed class EditorSession
         }
 
         ChartChanged?.Invoke(this, new EditorChartChangedEventArgs(affected, isPreview));
-    }
-
-    // The Phrase tool's kind goes back to star power when the focused part isn't offered it.
-    private void KeepPhraseKindOffered()
-    {
-        if (Focused is { } key && !ToolKindsOf(key.Instrument).Contains(PhraseKind))
-            PhraseKind = Charting.PhraseKind.StarPower;
     }
 
     // Drops the game view of every track the change touched.

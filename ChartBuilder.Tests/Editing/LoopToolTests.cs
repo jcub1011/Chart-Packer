@@ -178,7 +178,7 @@ public sealed class LoopToolTests
     public void AHeldLoopToolDoesNothingInThePhraseRail()
     {
         var (session, loop) = WithLoop(0.5, 1.5);
-        session.Tool = EditorTool.Phrase;
+        session.Tool = EditorTool.Select;
         session.LoopToolHeld = true;
 
         DragFromTo(session, RailAt(session, 0, PhraseKind.StarPower), RailAt(session, Measure, PhraseKind.StarPower));
