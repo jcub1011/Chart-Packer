@@ -3,6 +3,7 @@ using ChartBuilder.Resources;
 using ChartBuilder.ViewModels;
 using ChartShared.Audio.Encoding;
 using ChartShared.Core.Jobs;
+using ChartShared.Core.Packing;
 using ChartShared.UI.Services;
 
 namespace ChartBuilder.Tests.Charting.Export;
@@ -19,7 +20,7 @@ public sealed class ExportSngViewModelTests
     private static ExportSngViewModel Dialog(
         string folder = "/out",
         OverwritePolicy policy = OverwritePolicy.Overwrite,
-        bool transcode = false,
+        AudioProcessing processing = AudioProcessing.None,
         bool isSng = false,
         int errors = 0,
         int pending = 0,
@@ -40,7 +41,7 @@ public sealed class ExportSngViewModelTests
         errors,
         pending,
         policy,
-        transcode,
+        processing,
         targetFor ?? (dest => dest + "/Band.sng"),
         new StubFolders(null),
         "Browse",
@@ -49,6 +50,9 @@ public sealed class ExportSngViewModelTests
         bitrateKbps,
         hasVideo,
         stripAudio);
+
+    private static void Choose(ExportSngViewModel vm, AudioProcessing processing) =>
+        vm.SelectedAudio = vm.AudioChoices.First(c => c.Value == processing);
 
     [TestMethod]
     public void ShowsResolvedTargetAndAllowsExport()
@@ -127,12 +131,12 @@ public sealed class ExportSngViewModelTests
     {
         var vm = Dialog();
 
-        vm.TranscodeToOpus = true;
+        Choose(vm, AudioProcessing.PackToOpus);
 
         Assert.IsFalse(vm.TranscodeBlocked);
         Assert.IsTrue(vm.ExportCommand.CanExecute(null));
 
-        vm.TranscodeToOpus = false;
+        Choose(vm, AudioProcessing.None);
 
         Assert.IsFalse(vm.TranscodeBlocked);
         Assert.IsTrue(vm.ExportCommand.CanExecute(null));
@@ -143,12 +147,12 @@ public sealed class ExportSngViewModelTests
     {
         var vm = Dialog(transcodeAvailable: false);
 
-        vm.TranscodeToOpus = true;
+        Choose(vm, AudioProcessing.PackToOpus);
 
         Assert.IsTrue(vm.TranscodeBlocked);
         Assert.IsFalse(vm.ExportCommand.CanExecute(null));
 
-        vm.TranscodeToOpus = false;
+        Choose(vm, AudioProcessing.None);
 
         Assert.IsFalse(vm.TranscodeBlocked);
         Assert.IsTrue(vm.ExportCommand.CanExecute(null));
@@ -176,7 +180,7 @@ public sealed class ExportSngViewModelTests
     {
         var vm = Dialog(stems: [new ExportStemRow("song", "song.opus", true)]);
 
-        vm.TranscodeToOpus = true;
+        Choose(vm, AudioProcessing.PackToOpus);
 
         Assert.IsFalse(vm.TranscodeBlocked);
         Assert.IsTrue(vm.ExportCommand.CanExecute(null));
@@ -185,7 +189,7 @@ public sealed class ExportSngViewModelTests
     [TestMethod]
     public void SngSourceDisablesTranscode()
     {
-        var vm = Dialog(isSng: true, transcode: true);
+        var vm = Dialog(isSng: true, processing: AudioProcessing.PackToOpus);
 
         Assert.IsFalse(vm.CanTranscode);
         Assert.IsFalse(vm.TranscodeToOpus);
@@ -199,10 +203,61 @@ public sealed class ExportSngViewModelTests
 
         Assert.Contains(s => s.Note == Strings.ExportSngStemAsIs, vm.StemDisplays);
 
-        vm.TranscodeToOpus = true;
+        Choose(vm, AudioProcessing.PackToOpus);
 
         Assert.Contains(s => s.Note == Strings.ExportSngStemWillTranscode, vm.StemDisplays);
         Assert.IsTrue(vm.StemDisplays.Where(s => s.FileName == "song.opus").All(s => s.Note == Strings.ExportSngStemPassthrough));
+    }
+
+    [TestMethod]
+    public void AudioProcessingDefaultsToWhatWasPassed()
+    {
+        Assert.AreEqual(AudioProcessing.None, Dialog().AudioProcessing);
+        Assert.AreEqual(AudioProcessing.PackToOpus, Dialog(processing: AudioProcessing.PackToOpus).AudioProcessing);
+        Assert.AreSequenceEqual(
+            [AudioProcessing.None, AudioProcessing.PackToOpus, AudioProcessing.CombineStems],
+            [.. Dialog().AudioChoices.Select(c => c.Value)]);
+    }
+
+    [TestMethod]
+    public void SngSourceStaysOnNone()
+    {
+        var vm = Dialog(isSng: true, processing: AudioProcessing.CombineStems);
+
+        Assert.AreEqual(AudioProcessing.None, vm.AudioProcessing);
+
+        Choose(vm, AudioProcessing.CombineStems);
+
+        Assert.AreEqual(AudioProcessing.None, vm.AudioProcessing);
+    }
+
+    [TestMethod]
+    public void CombineNotesMixedStemsAndLeavesPreviewAndCrowdAlone()
+    {
+        var vm = Dialog(stems:
+        [
+            new ExportStemRow("guitar", "guitar.ogg", false),
+            new ExportStemRow("drums", "drums.opus", true),
+            new ExportStemRow("preview", "preview.ogg", false),
+        ]);
+
+        Choose(vm, AudioProcessing.CombineStems);
+
+        Assert.IsTrue(vm.CombineStems);
+        Assert.IsTrue(vm.ProcessesAudio);
+        Assert.AreEqual(Strings.ExportSngStemWillCombine, vm.StemDisplays.Single(s => s.Stem == "guitar").Note);
+        Assert.AreEqual(Strings.ExportSngStemWillCombine, vm.StemDisplays.Single(s => s.Stem == "drums").Note);
+        Assert.AreEqual(Strings.ExportSngStemWillTranscode, vm.StemDisplays.Single(s => s.Stem == "preview").Note);
+    }
+
+    [TestMethod]
+    public void CombineWithOneStemHasNothingToCombine()
+    {
+        var vm = Dialog(stems: [new ExportStemRow("guitar", "guitar.ogg", false)]);
+
+        Choose(vm, AudioProcessing.CombineStems);
+
+        Assert.AreEqual(Strings.ExportSngStemWillTranscode, vm.StemDisplays.Single().Note);
     }
 
     [TestMethod]
@@ -219,7 +274,7 @@ public sealed class ExportSngViewModelTests
             0,
             0,
             OverwritePolicy.Overwrite,
-            false,
+            AudioProcessing.None,
             dest => dest + "/Band.sng",
             new StubFolders("/picked"),
             "Browse");
@@ -265,7 +320,7 @@ public sealed class ExportSngViewModelTests
             0,
             0,
             OverwritePolicy.Overwrite,
-            false,
+            AudioProcessing.None,
             dest => dest + "/Band.sng",
             new StubFolders(null),
             "Browse");
@@ -316,7 +371,7 @@ public sealed class ExportSngViewModelTests
             0,
             0,
             OverwritePolicy.Overwrite,
-            false,
+            AudioProcessing.None,
             dest => dest + "/Band.sng",
             new StubFolders(null),
             "Browse");
@@ -337,7 +392,7 @@ public sealed class ExportSngViewModelTests
         0,
         0,
         OverwritePolicy.Overwrite,
-        false,
+        AudioProcessing.None,
         dest => dest + "/Band.sng",
         new StubFolders(null),
         "Browse");
@@ -374,7 +429,7 @@ public sealed class ExportSngViewModelTests
     {
         var vm = Dialog(transcodeAvailable: false);
 
-        vm.TranscodeToOpus = true;
+        Choose(vm, AudioProcessing.PackToOpus);
 
         Assert.AreEqual(Strings.ExportSngTranscodeBlockedProblem, vm.Problem);
     }

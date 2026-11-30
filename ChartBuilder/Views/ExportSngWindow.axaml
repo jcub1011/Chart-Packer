@@ -332,12 +332,19 @@
                     <TextBlock Classes="hint"
                                Text="{x:Static res:Strings.ExportSngNoStems}"
                                IsVisible="{Binding !HasStems}" />
-                    <CheckBox Content="{x:Static res:Strings.ExportSngTranscodeLabel}"
-                              IsChecked="{Binding TranscodeToOpus}"
-                              IsEnabled="{Binding CanTranscode}" />
-                    <!-- Under the check box, in line with its text. -->
-                    <StackPanel Margin="28,0,0,0" Spacing="6">
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" IsVisible="{Binding TranscodeToOpus}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <TextBlock Grid.Column="0" Classes="caption" VerticalAlignment="Center"
+                                   Text="{x:Static res:Strings.ExportSngTranscodeLabel}" />
+                        <ComboBox Grid.Column="1"
+                                  HorizontalAlignment="Stretch"
+                                  ItemsSource="{Binding AudioChoices}"
+                                  SelectedItem="{Binding SelectedAudio}"
+                                  IsEnabled="{Binding CanTranscode}"
+                                  DisplayMemberBinding="{Binding Label, x:DataType=vm:ExportAudioChoice}"
+                                  AutomationProperties.Name="{x:Static res:Strings.ExportSngTranscodeLabel}" />
+                    </Grid>
+                    <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" IsVisible="{Binding ProcessesAudio}">
                             <TextBlock Grid.Column="0" Classes="caption" VerticalAlignment="Center"
                                        Text="{x:Static res:Strings.ExportSngQualityLabel}" />
                             <ComboBox Grid.Column="1"
@@ -349,7 +356,10 @@
                         </Grid>
                         <TextBlock Classes="hint"
                                    Text="{x:Static res:Strings.ExportSngQualityNote}"
-                                   IsVisible="{Binding TranscodeToOpus}" />
+                                   IsVisible="{Binding ProcessesAudio}" />
+                        <TextBlock Classes="hint"
+                                   Text="{x:Static res:Strings.ExportSngCombineNote}"
+                                   IsVisible="{Binding CombineStems}" />
                         <TextBlock Classes="warning"
                                    Text="{x:Static res:Strings.ExportSngTranscodeUnavailable}"
                                    IsVisible="{Binding TranscodeBlocked}" />

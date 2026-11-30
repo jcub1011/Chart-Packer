@@ -8,6 +8,8 @@ using Avalonia.Media.Imaging;
 using ChartBuilder.Resources;
 using ChartShared.Audio.Encoding;
 using ChartShared.Core.Jobs;
+using ChartShared.Core.Packing;
+using ChartShared.Core.Scanning;
 using ChartShared.UI.Services;
 using ChartShared.UI.ViewModels;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -32,6 +34,9 @@ namespace ChartBuilder.ViewModels
 
     /// <summary>An if-exists choice in the export dialog's policy dropdown.</summary>
     public sealed record ExportPolicyChoice(OverwritePolicy Value, string Label);
+
+    /// <summary>An Audio Processing choice in the export dialog's dropdown.</summary>
+    public sealed record ExportAudioChoice(AudioProcessing Value, string Label);
 
     /// <summary>An Opus quality in the export dialog's quality dropdown.</summary>
     public sealed record ExportQualityChoice(OpusQuality Quality, string Label);
@@ -63,7 +68,7 @@ namespace ChartBuilder.ViewModels
         /// <param name="errorCount">The chart's blocking error count, which disables Export.</param>
         /// <param name="pendingCount">The unsaved changes Export saves first.</param>
         /// <param name="initialPolicy">The if-exists choice pre-filled: the last one, or Chart Packer's policy.</param>
-        /// <param name="initialTranscode">Whether auto-transcode starts on. Off by default.</param>
+        /// <param name="initialProcessing">What Audio Processing starts as: the last choice, Pack Audio to Opus by default.</param>
         /// <param name="transcodeAvailable">Whether this build can transcode to Opus.</param>
         /// <param name="initialBitrateKbps">The Opus bitrate auto-transcode starts on, in kbps per stereo stem.</param>
         /// <param name="targetFor">The preferred <c>.sng</c> path for a destination folder.</param>
@@ -83,7 +88,7 @@ namespace ChartBuilder.ViewModels
             int errorCount,
             int pendingCount,
             OverwritePolicy initialPolicy,
-            bool initialTranscode,
+            AudioProcessing initialProcessing,
             Func<string, string> targetFor,
             IFolderPickerService folders,
             string browseTitle,
@@ -125,6 +130,12 @@ namespace ChartBuilder.ViewModels
                 new ExportPolicyChoice(OverwritePolicy.Skip, Strings.ExportSngPolicySkip),
             ];
             SelectedPolicy = PolicyChoices.First(c => c.Value == initialPolicy);
+            AudioChoices =
+            [
+                new ExportAudioChoice(AudioProcessing.None, Strings.ExportSngAudioNone),
+                new ExportAudioChoice(AudioProcessing.PackToOpus, Strings.ExportSngAudioPackToOpus),
+                new ExportAudioChoice(AudioProcessing.CombineStems, Strings.ExportSngAudioCombineStems),
+            ];
             QualityChoices =
             [
                 QualityChoice(OpusQuality.Voice, Strings.ExportSngQualityVoiceName),
@@ -136,7 +147,7 @@ namespace ChartBuilder.ViewModels
                 .OrderBy(c => Math.Abs(OpusBitrates.StereoBps(c.Quality) / 1000 - initialBitrateKbps))
                 .First();
             ExportFolder = initialFolder;
-            TranscodeToOpus = !isSngSource && initialTranscode;
+            SelectedAudio = AudioChoices.First(c => c.Value == (isSngSource ? AudioProcessing.None : initialProcessing));
             RefreshDerived();
         }
 
@@ -256,14 +267,29 @@ namespace ChartBuilder.ViewModels
         [ObservableProperty]
         public partial bool StripAudioFromVideo { get; set; }
 
-        /// <summary>Whether auto-transcode is on. Off by default; unavailable for <c>.sng</c> sources.</summary>
+        /// <summary>The Audio Processing choices.</summary>
+        public IReadOnlyList<ExportAudioChoice> AudioChoices { get; }
+
+        /// <summary>What happens to the audio. Pack Audio to Opus by default; always None for <c>.sng</c> sources.</summary>
         [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(StemDisplays), nameof(TranscodeBlocked), nameof(Problem), nameof(HasProblem))]
+        [NotifyPropertyChangedFor(nameof(AudioProcessing), nameof(TranscodeToOpus), nameof(CombineStems), nameof(ProcessesAudio), nameof(StemDisplays), nameof(TranscodeBlocked), nameof(Problem), nameof(HasProblem))]
         [NotifyCanExecuteChangedFor(nameof(ExportCommand))]
-        public partial bool TranscodeToOpus { get; set; }
+        public partial ExportAudioChoice SelectedAudio { get; set; }
+
+        /// <summary>The chosen Audio Processing.</summary>
+        public AudioProcessing AudioProcessing => SelectedAudio?.Value ?? AudioProcessing.None;
+
+        /// <summary>Whether non-Opus stems are transcoded one by one.</summary>
+        public bool TranscodeToOpus => AudioProcessing == AudioProcessing.PackToOpus;
+
+        /// <summary>Whether the stems are mixed into one track.</summary>
+        public bool CombineStems => AudioProcessing == AudioProcessing.CombineStems;
+
+        /// <summary>Whether any audio is transcoded or mixed, so the quality applies.</summary>
+        public bool ProcessesAudio => AudioProcessing != AudioProcessing.None;
 
         /// <summary>Auto-transcode is checked but can't run: this build has no Opus encoder.</summary>
-        public bool TranscodeBlocked => TranscodeToOpus && !IsSngSource && NonOpusCount > 0 && !IsTranscodeAvailable;
+        public bool TranscodeBlocked => ProcessesAudio && !IsSngSource && (CombineStems ? Stems.Count > 0 : NonOpusCount > 0) && !IsTranscodeAvailable;
 
         public IReadOnlyList<ExportQualityChoice> QualityChoices { get; }
 
@@ -334,11 +360,11 @@ namespace ChartBuilder.ViewModels
         /// <summary>The policy to pack or copy with.</summary>
         public OverwritePolicy Policy => SelectedPolicy.Value;
 
-        partial void OnTranscodeToOpusChanged(bool value)
+        partial void OnSelectedAudioChanged(ExportAudioChoice value)
         {
-            if (value && IsSngSource)
+            if (value is null || (value.Value != AudioProcessing.None && IsSngSource))
             {
-                TranscodeToOpus = false;
+                SelectedAudio = AudioChoices.First(c => c.Value == AudioProcessing.None);
                 return;
             }
 
@@ -382,11 +408,14 @@ namespace ChartBuilder.ViewModels
             EffectiveTarget = SelectedPolicy.Value == OverwritePolicy.Rename && TargetExists
                 ? FirstFreeName(preferred)
                 : preferred;
+            // Combining mixes in every stem but the preview and crowd, whatever its format; those are packed as Pack Audio to Opus would.
+            bool combining = CombineStems && Stems.Count(IsMixed) >= 2;
             StemDisplays = [.. Stems.Select(s => new ExportStemDisplay(
                 s.Stem,
                 s.FileName,
-                s.IsOpus ? Strings.ExportSngStemPassthrough
-                    : TranscodeToOpus ? Strings.ExportSngStemWillTranscode
+                combining && IsMixed(s) ? Strings.ExportSngStemWillCombine
+                    : s.IsOpus ? Strings.ExportSngStemPassthrough
+                    : ProcessesAudio ? Strings.ExportSngStemWillTranscode
                     : Strings.ExportSngStemAsIs))];
             OnPropertyChanged(nameof(TargetPath));
             OnPropertyChanged(nameof(TargetExists));
@@ -400,6 +429,10 @@ namespace ChartBuilder.ViewModels
             OnPropertyChanged(nameof(HasProblem));
             ExportCommand.NotifyCanExecuteChanged();
         }
+
+        private static bool IsMixed(ExportStemRow stem) =>
+            !stem.Stem.Equals(AudioStems.Preview, StringComparison.OrdinalIgnoreCase)
+            && !stem.Stem.Equals(AudioStems.Crowd, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>The first free <c>Name (n).sng</c>, mirroring <see cref="OutputPaths.Resolve"/>.</summary>
         private string FirstFreeName(string preferred)

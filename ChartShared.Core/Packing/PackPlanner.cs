@@ -12,11 +12,28 @@ namespace ChartShared.Core.Packing;
 /// <summary>Choices that change what goes into a <c>.sng</c>.</summary>
 /// <param name="IncludeSubfolders">Whether files in subfolders are packed (A13: off by default).</param>
 /// <param name="TranscodeToOpus">Whether non-Opus audio stems are transcoded to Opus before packing. Needs an <see cref="IPackTranscoder"/> where it's used.</param>
-/// <param name="OpusBitrateKbps">The transcoded Opus bitrate in kbps per stereo stem (mono stems use half), when <paramref name="TranscodeToOpus"/>.</param>
-public sealed record PackOptions(bool IncludeSubfolders = false, bool TranscodeToOpus = false, int OpusBitrateKbps = 128)
+/// <param name="OpusBitrateKbps">The Opus bitrate in kbps per stereo stem (mono stems use half), when <paramref name="TranscodeToOpus"/> or <paramref name="CombineStems"/>.</param>
+/// <param name="CombineStems">
+/// Whether the stems are mixed into one Opus track (<c>song.opus</c>), decoded from the original files, rather than each being transcoded.
+/// Takes the place of <paramref name="TranscodeToOpus"/>. Needs an <see cref="IPackTranscoder"/> where it's used.
+/// </param>
+public sealed record PackOptions(bool IncludeSubfolders = false, bool TranscodeToOpus = false, int OpusBitrateKbps = 128, bool CombineStems = false)
 {
     /// <summary>The defaults from project spec §8.</summary>
     public static PackOptions Default { get; } = new();
+}
+
+/// <summary>What happens to a song's audio when it's packed.</summary>
+public enum AudioProcessing
+{
+    /// <summary>Audio is packed as it is.</summary>
+    None,
+
+    /// <summary>Audio that isn't Opus is transcoded to Opus, stem by stem.</summary>
+    PackToOpus,
+
+    /// <summary>The stems are mixed into a single Opus track.</summary>
+    CombineStems,
 }
 
 /// <summary>What packing a folder would do (project spec F1.1).</summary>
