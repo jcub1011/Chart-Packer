@@ -202,7 +202,6 @@ public sealed partial class EditorTools
             EditorTool.Select => PressSelect(point, shift),
             EditorTool.Place => PressPlace(point, alt: modifiers.HasFlag(EditorModifiers.Alt)),
             EditorTool.Erase => new EraseGesture(this, point),
-            EditorTool.Phrase => PhraseDrawAt(point) is { } draw ? PressDraw(point.Track, draw) : null,
             EditorTool.Tempo => PressTempo(point),
             _ => null,
         };
@@ -1365,7 +1364,7 @@ public sealed partial class EditorTools
     /// <summary>
     /// A press in the phrase rail, with any tool: on a phrase's bar it selects the phrase (Shift adds it or takes it
     /// away), and a drag moves it, or resizes it by the end grabbed; the same on a disco flip section's bar. Elsewhere in
-    /// the rail, the Select, Place and Phrase tools draw a phrase of the row's kind, a click that draws nothing clearing
+    /// the rail, the Select and Place tools draw a phrase of the row's kind, a click that draws nothing clearing
     /// the selection, and the others select no phrases or sections; Shift lends the select tool's press there too.
     /// </summary>
     private Gesture? PressRail(ChartPoint point, bool shift)
@@ -1376,15 +1375,8 @@ public sealed partial class EditorTools
             return PressDiscoFlip(point, flip, shift);
         if (PhraseRail.HitTest(part, point) is not { } hit)
         {
-            if (!shift && PhraseDrawAt(point) is { } draw)
-            {
-                if (DrawsIn(point.Track, draw.Kind))
-                    return PressDraw(point.Track, draw, fromRail: true);
-
-                // The Phrase tool says why a row it can't draw in is refused; the others leave the rail as a click does.
-                if (_session.Tool == EditorTool.Phrase)
-                    return PressDraw(point.Track, draw, fromRail: true);
-            }
+            if (!shift && PhraseDrawAt(point) is { } draw && DrawsIn(point.Track, draw.Kind))
+                return PressDraw(point.Track, draw, fromRail: true);
 
             if (!shift)
             {
@@ -1425,9 +1417,9 @@ public sealed partial class EditorTools
     }
 
     /// <summary>
-    /// What a press at <paramref name="point"/> would draw: the grid step nearest it and the kind. In the lanes the Phrase
-    /// tool draws the kind picked; in an empty part of the rail the Select, Place and Phrase tools draw the row's kind. Null
-    /// where there's nothing to draw: with another tool, outside the lanes and the rail, or where a press does something
+    /// What a press at <paramref name="point"/> would draw: the grid step nearest it and the kind. Only the phrase rail draws:
+    /// in an empty part of it the Select and Place tools draw the row's kind. Null where there's nothing to draw: with
+    /// another tool, in the lanes, or where a press does something
     /// else, such as on a phrase's bar, a disco flip section's or a proposed phrase's ghost, as <see cref="PressRail"/>
     /// tells them apart.
     /// </summary>
@@ -1435,14 +1427,7 @@ public sealed partial class EditorTools
     {
         if (Chart.PartOf(point.Track.Instrument) is not { } part)
             return null;
-        if (point.Rail is null)
-        {
-            if (_session.Tool != EditorTool.Phrase || point.Lane is null)
-                return null;
-            return new PhraseDraw(Snap.Nearest(point.Tick, Map), _session.PhraseKind);
-        }
-
-        if (_session.Tool is not (EditorTool.Select or EditorTool.Place or EditorTool.Phrase))
+        if (point.Rail is null || _session.Tool is not (EditorTool.Select or EditorTool.Place))
             return null;
         if (PhraseRail.HitTestDiscoFlip(point.Track.Difficulty, _session.DiscoFlipRangesOf(point.Track), point) is not null
             || PhraseRail.HitTest(part, point) is not null)
@@ -1454,7 +1439,7 @@ public sealed partial class EditorTools
     }
 
     /// <summary>
-    /// Where a press at <paramref name="point"/> starts drawing a phrase or disco flip section, in the lanes or in an empty
+    /// Where a press at <paramref name="point"/> starts drawing a phrase or disco flip section, in an empty
     /// part of the rail (<see cref="PhraseDrawAt"/>), or null where a press does something else.
     /// </summary>
     public long? PhraseDrawStart(ChartPoint point) => PhraseDrawAt(point)?.Tick;

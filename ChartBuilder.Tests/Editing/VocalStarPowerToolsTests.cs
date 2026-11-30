@@ -11,10 +11,10 @@ namespace ChartBuilder.Tests.Editing;
 public sealed class VocalStarPowerToolsTests
 {
     [TestMethod]
-    public void ThePhraseToolDrawsStarPowerInTheRailAndSelectsIt()
+    public void DrawingInTheRailMakesStarPowerAndSelectsIt()
     {
         var session = Of(WithVocals([new(0, 100, 60)]));
-        session.Tool = EditorTool.Phrase;
+        session.Tool = EditorTool.Select;
 
         DragFromTo(session, StarPowerRailAt(5), StarPowerRailAt(950));
 
@@ -27,8 +27,7 @@ public sealed class VocalStarPowerToolsTests
     [TestMethod]
     [DataRow(EditorTool.Select)]
     [DataRow(EditorTool.Place)]
-    [DataRow(EditorTool.Phrase)]
-    public void TheSelectPlaceAndPhraseToolsDrawStarPowerInAnEmptyPartOfTheRail(EditorTool tool)
+    public void TheSelectAndPlaceToolsDrawStarPowerInAnEmptyPartOfTheRail(EditorTool tool)
     {
         var session = Of(WithVocals([new(0, 100, 60)]));
         session.Tool = tool;
@@ -96,7 +95,7 @@ public sealed class VocalStarPowerToolsTests
     public void StarPowerOverAPhraseIsAllowed()
     {
         var session = Of(WithVocals([], phrases: [new(0, 960)]));
-        session.Tool = EditorTool.Phrase;
+        session.Tool = EditorTool.Select;
 
         DragFromTo(session, StarPowerRailAt(0), StarPowerRailAt(960));
 
@@ -108,7 +107,7 @@ public sealed class VocalStarPowerToolsTests
     public void StarPowerThatWouldOverlapAnotherIsRefused()
     {
         var session = Of(WithVocals([], starPower: [new(480, 480)]));
-        session.Tool = EditorTool.Phrase;
+        session.Tool = EditorTool.Select;
 
         DragFromTo(session, StarPowerRailAt(0), StarPowerRailAt(720));
 
@@ -202,7 +201,7 @@ public sealed class VocalStarPowerToolsTests
     public void TheEditIsUndoneAndRedone()
     {
         var session = Of(WithVocals([]));
-        session.Tool = EditorTool.Phrase;
+        session.Tool = EditorTool.Select;
         DragFromTo(session, StarPowerRailAt(0), StarPowerRailAt(960));
 
         session.UndoStack.Undo();

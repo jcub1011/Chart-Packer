@@ -250,10 +250,6 @@
     <value>Erase</value>
     <comment>An editing tool: remove notes.</comment>
   </data>
-  <data name="ToolPhrase" xml:space="preserve">
-    <value>Phrase</value>
-    <comment>An editing tool: star power, solos and other phrases.</comment>
-  </data>
   <data name="ToolTempo" xml:space="preserve">
     <value>Tempo</value>
     <comment>An editing tool: tempo markers and time signatures.</comment>
@@ -1596,18 +1592,6 @@ Open it anyway?</value>
     <value>Drag over a stretch of a lane to loop it. Drag its edges to resize it, or its middle to move it; drawing it doesn't start the song repeating. Hold its key for the same without picking the tool, and tap it briefly, having touched nothing, to start or stop repeating it. Hover the region and click its X to clear it, or middle-click with the tool picked.</value>
     <comment>The Loop tool's tooltip.</comment>
   </data>
-  <data name="ToolPhraseToolTip" xml:space="preserve">
-    <value>Drag along the lanes to add a phrase of the picked kind. With any tool, click a phrase in the side rail to select it, drag to move it, or drag either end to resize it. S puts star power over the selection.</value>
-    <comment>The Phrase tool's tooltip.</comment>
-  </data>
-  <data name="ToolPhraseKindToolTip" xml:space="preserve">
-    <value>The kind of phrase the Phrase tool adds</value>
-    <comment>The tooltip of the picker beside the Phrase tool.</comment>
-  </data>
-  <data name="ToolPhraseKindName" xml:space="preserve">
-    <value>Phrase kind</value>
-    <comment>The accessible name of the picker beside the Phrase tool.</comment>
-  </data>
   <data name="PlaceNatural" xml:space="preserve">
     <value>Natural</value>
     <comment>A place option on 5-fret and GHL lanes: a chord a note joins keeps its marking, and a new one is natural.</comment>
@@ -1725,35 +1709,7 @@ Open it anyway?</value>
   </data>
   <data name="PhraseKindDiscoFlip" xml:space="preserve">
     <value>Disco flip</value>
-    <comment>What the Phrase tool can draw on Pro drums besides phrases: a section where the games swap red and yellow.</comment>
-  </data>
-  <data name="PhraseKindTitleStarPower" xml:space="preserve">
-    <value>Star Power</value>
-    <comment>A kind of phrase in the Phrase tool's picker, in title case.</comment>
-  </data>
-  <data name="PhraseKindTitleSolo" xml:space="preserve">
-    <value>Solo</value>
-    <comment>A kind of phrase in the Phrase tool's picker, in title case.</comment>
-  </data>
-  <data name="PhraseKindTitleDrumFill" xml:space="preserve">
-    <value>Drum Fill</value>
-    <comment>A kind of phrase in the Phrase tool's picker, in title case.</comment>
-  </data>
-  <data name="PhraseKindTitleRoll" xml:space="preserve">
-    <value>Roll</value>
-    <comment>A kind of phrase in the Phrase tool's picker, in title case.</comment>
-  </data>
-  <data name="PhraseKindTitleTrill" xml:space="preserve">
-    <value>Trill</value>
-    <comment>A kind of phrase in the Phrase tool's picker, in title case.</comment>
-  </data>
-  <data name="PhraseKindTitleBigRockEnding" xml:space="preserve">
-    <value>Big Rock Ending</value>
-    <comment>A kind of phrase in the Phrase tool's picker, in title case.</comment>
-  </data>
-  <data name="PhraseKindTitleDiscoFlip" xml:space="preserve">
-    <value>Disco Flip</value>
-    <comment>Disco flip sections in the Phrase tool's picker, in title case.</comment>
+    <comment>What the phrase rail can draw on Pro drums besides phrases: a section where the games swap red and yellow.</comment>
   </data>
   <data name="PropertiesDiscoFlipHeading" xml:space="preserve">
     <value>Disco Flip</value>
@@ -4735,10 +4691,6 @@ Saving also changes song.ini:
   <data name="KeyActionToolErase" xml:space="preserve">
     <value>Erase Tool</value>
     <comment>Name of the Erase tool shortcut, in the keyboard shortcuts list.</comment>
-  </data>
-  <data name="KeyActionToolPhrase" xml:space="preserve">
-    <value>Phrase Tool</value>
-    <comment>Name of the Phrase tool shortcut, in the keyboard shortcuts list.</comment>
   </data>
   <data name="KeyActionToolTempo" xml:space="preserve">
     <value>Tempo Tool</value>

@@ -979,7 +979,7 @@ Acceptance criteria:
    - **The phrase strip** works with any tool, as a highway's phrase rail does: a press on a bar
      selects its phrase (Shift adds it or takes it away), and a drag moves the selected phrases, or
      resizes one by the end grabbed. A drag in an empty part of the strip draws a new phrase, from
-     the grid step pressed, with the Select, Place or Phrase tool (not with Shift held, which lends
+     the grid step pressed, with the Select or Place tool (not with Shift held, which lends
      the press to the selection). Over the strip the pointer shows what a press would do, as it does
      over the star power rail (below). A part's phrases never overlap. A new phrase is written as
      105, or as 105 and 106 when every phrase the part has is.
@@ -987,7 +987,7 @@ Acceptance criteria:
      is written as note 116 and, unlike a phrase, may lie over phrases and notes; one part's star
      power never overlaps itself. A press on a bar selects it, and a drag moves it, or resizes it by
      the end grabbed. A drag in an empty part of the rail draws new star power, from the grid step
-     pressed, with the Select, Place or Phrase tool (not with Shift held, which lends the press to
+     pressed, with the Select or Place tool (not with Shift held, which lends the press to
      the selection). Over the rail the pointer shows what a press would do: a line across the rows
      and a mark in the rail at the grid step star power would start at, and a cross there, or an
      outline of the bar a press would grab, with a move or resize arrow. The middle button erases
@@ -1162,7 +1162,7 @@ Acceptance criteria:
      together) and removed. The tick is a scrub field too, in whole ticks; the chart follows it as
      it's dragged, and the move is applied as one undoable step once it's been left alone. Where both
      are at one tick, removing asks which.
-   - On the lanes, the Tempo tool previews where a press would add a marker, with the Phrase tool's
+   - On the lanes, the Tempo tool previews where a press would add a marker, with the phrase rail's
      hover line, and shows a resize arrow over a change a drag moves: a tempo marker and any time
      signature at its tick, or a time signature on its own. The change the song starts with can't be
      moved, so shows the usual cursor.
@@ -1302,7 +1302,7 @@ Acceptance criteria:
      starts at least the spacing in measures from every other fill's start, those already there and
      those proposed. Over the selection, a fill starts at or after the selection's start and ends on
      a note at or before its end.
-   - *Settled:* **Generate fills…** is beside the Phrase tool's picker, for a drums lane with notes.
+   - *Settled:* **Generate fills…** is in the lane's Edit menu, for a drums lane with notes.
      Its options are in the generator window's toolbar, kept while the editor is open: the spacing,
      the fill length, what a fill ends on, and Existing Fills (Replace or Add Alongside, default Add
      Alongside). The window lists the fills proposed, each kept or dropped by its row,
@@ -1342,8 +1342,7 @@ Acceptance criteria:
      moved into or out of a range is then drawn in the other column.
    - *Settled in CM3:* the phrase rail ([C8](#c8-phrases-and-events) item 1) beside a drums lane
      has a last row, **Disco flip**, with the ranges of the lane's difficulty, on every drum variant.
-     A range a loaded file never ends runs to the far end of the view. The Phrase tool's picker
-     offers **Disco flip** on Pro drums only, and draws a range on the lane's difficulty. Ranges are
+     A range a loaded file never ends runs to the far end of the view. The rail offers **Disco flip** on Pro drums only, and draws a range on the lane's difficulty. Ranges are
      selected, moved, resized and deleted in the rail as phrases are, each drag one undoable step,
      and Delete removes them with the rest of the selection. A drag that would overlap another
      range, or cover a mix with another setting, is refused in the status. A range without an end
@@ -1413,19 +1412,15 @@ Acceptance criteria:
 **Behaviour:**
 
 1. **Star power** phrases. Every difficulty shares them, as MIDI stores them (pitch 116).
-   - *Settled in CM3:* the **Phrase tool** draws a phrase of the kind picked beside it in the
-     toolbar, from the grid step pressed to the one let go, either way, as one undoable step. A click
-     adds nothing. The picker offers only the kinds the part in focus can have: star power, solo and
+   - *Settled in CM3, changed by #299:* phrases are drawn in the phrase rail (below), the only way to draw them; there is
+     no Phrase tool. The rail offers only the kinds the part in focus can have: star power, solo and
      big rock ending on 5-fret and GHL; star power, solo, drum fill, roll and trill on drums, where a
      fill drawn at or after `[coda]` is made a big rock ending (item 4). Pro drums also offer disco
-     flip ([C6](#c6-drums-4-lane-pro-and-5-lane) item 7). When the focus moves to a part that can't
-     have the kind picked, or the drums stop being Pro, it goes back to star power. New rolls and
-     trills reach Expert only ([C6](#c6-drums-4-lane-pro-and-5-lane) item 6). In the phrase rail, the
-     kind of its row under the pointer is the kind drawn, for the preview and for the drag, whatever
-     the picker says; the picker itself stays as it was.
+     flip ([C6](#c6-drums-4-lane-pro-and-5-lane) item 7). New rolls and
+     trills reach Expert only ([C6](#c6-drums-4-lane-pro-and-5-lane) item 6).
    - *Settled in CM3:* each lane draws its part's phrases as bars in a **phrase rail**: right of a
      highway's forcing marks, and above a timeline's. The rail has a row for each kind the part can
-     have, in the picker's order, so overlapping phrases don't hide each other; a drums big rock
+     have, in a fixed order, so overlapping phrases don't hide each other; a drums big rock
      ending is in the fills' row. Each row's background is a dark shade of its own kind's colour,
      naming that kind in a tooltip while the pointer is over it. With any tool, pressing a bar selects
      its phrase (Shift adds it or takes it away). Dragging a bar's body moves the selected phrases in
@@ -1433,8 +1428,8 @@ Acceptance criteria:
      the grid, never closer than a grid step to the other. Each drag is one undoable step. Delete
      removes the selected phrases, with any selected notes and tempo markers, in one step. Selecting
      notes or tempo markers drops the selected phrases, and the other way round, unless Shift adds
-     them. With the Select, Place or Phrase tool, dragging an empty part of a row draws a phrase of
-     that row's kind, as the Phrase tool does in the lanes; the placement line across the lanes and
+     them. With the Select or Place tool, dragging an empty part of a row draws a phrase of
+     that row's kind; the placement line across the lanes and
      the mark in the row show where, and the pointer is a cross there. Over a bar's body it is a move
      arrow, and over an end a resize arrow. On drums, a last row holds the lane's difficulty's disco
      flip ranges ([C6](#c6-drums-4-lane-pro-and-5-lane) item 7), which are edited the same way.
@@ -3234,7 +3229,7 @@ one is picked up by the other when its window is next activated.
 | `A` / `Shift`+`A` | Toggle accent or ghost (drums) |
 | `S` | Star power phrase over the selection |
 | `F2` | Edit the lyric of the first selected vocal note |
-| `Alt`+`1`–`7` | Pick the Select, Place, Erase, Phrase, Tempo, Sync or Alignment tool, in the toolbar's order; the number row's digits, not the number pad's; works wherever focus is, except in a text box. Alignment is picked only while a lane has focus ([C3](#c3-editor-layout) item 7) |
+| `Alt`+`1`–`6` | Pick the Select, Place, Erase, Tempo, Sync or Alignment tool, in the toolbar's order; the number row's digits, not the number pad's; works wherever focus is, except in a text box. Alignment is picked only while a lane has focus ([C3](#c3-editor-layout) item 7) |
 | `L` | Hold for the Loop tool: drag out the loop region, or drag its ends or middle to resize or move it. Tapped briefly, having touched nothing, it turns repeating the region on or off ([C10](#c10-playback)) |
 | `R` | Record mode on or off, and playtest off: on, playing the song records a pass. Space ends a pass, and Esc cancels it |
 | `P` | Playtest on or off, and record mode off: on, playing the song playtests the lane ([C19](#c19-playtest-and-instrument-input)) |

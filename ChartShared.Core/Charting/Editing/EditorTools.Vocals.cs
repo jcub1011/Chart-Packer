@@ -85,7 +85,6 @@ public sealed partial class EditorTools
             EditorTool.Select => PressVocalSelect(point, content, shift),
             EditorTool.Place => PressVocalPlace(point, content, shift),
             EditorTool.Erase => new VocalEraseGesture(this, point, content),
-            EditorTool.Phrase => new VocalPhraseDrawGesture(this, point, content),
             EditorTool.Tempo => PressTempo(point.Tick, point.Tolerance),
             _ => null,
         };
@@ -167,7 +166,7 @@ public sealed partial class EditorTools
     /// <summary>
     /// The tick, on the grid, that a press at <paramref name="point"/> in a vocal part's phrase strip would start drawing a
     /// phrase at, or null where a press does something else: on a bar, with Shift held, with the Loop tool, or with a tool that
-    /// doesn't draw there (the Select, Place and Phrase tools do), or outside the strip.
+    /// doesn't draw there (the Select and Place tools do), or outside the strip.
     /// </summary>
     public long? VocalPhraseDrawStart(VocalPoint point, EditorModifiers modifiers = EditorModifiers.None)
     {
@@ -183,7 +182,7 @@ public sealed partial class EditorTools
     /// <summary>
     /// The tick, on the grid, that a press at <paramref name="point"/> in a vocal part's star power rail would start drawing
     /// star power at, or null where a press does something else: on a bar, with Shift held, with the Loop tool, or with a
-    /// tool that doesn't draw there (the Select, Place and Phrase tools do), or outside the rail.
+    /// tool that doesn't draw there (the Select and Place tools do), or outside the rail.
     /// </summary>
     public long? VocalStarPowerDrawStart(VocalPoint point, EditorModifiers modifiers = EditorModifiers.None)
     {
@@ -197,7 +196,7 @@ public sealed partial class EditorTools
     }
 
     // Whether the tool draws in an empty part of a vocal part's phrase strip and star power rail: the highway's phrase rail's tools.
-    private bool DrawsInVocalStrips => _session.Tool is EditorTool.Select or EditorTool.Place or EditorTool.Phrase;
+    private bool DrawsInVocalStrips => _session.Tool is EditorTool.Select or EditorTool.Place;
 
     /// <summary>
     /// Puts star power over the selected vocal notes, from the first note's start to the last's end, or takes away the star
@@ -572,8 +571,8 @@ public sealed partial class EditorTools
     }
 
     // A press in the phrase strip, with any tool: on a phrase's bar it selects the phrase (Shift adds it or takes it away),
-    // and a drag moves it, or resizes it by the end grabbed. Elsewhere in the strip, as in a highway's phrase rail, the Select,
-    // Place and Phrase tools draw a new phrase, and the others, or Shift, leave the strip as a click does, clearing the
+    // and a drag moves it, or resizes it by the end grabbed. Elsewhere in the strip, as in a highway's phrase rail, the Select
+    // and Place tools draw a new phrase, and the others, or Shift, leave the strip as a click does, clearing the
     // selection.
     private Gesture? PressVocalPhrase(VocalPoint point, VocalTrackContent content, bool shift)
     {
@@ -601,8 +600,8 @@ public sealed partial class EditorTools
     }
 
     // A press in the star power rail, with any tool: on a bar it selects the star power (Shift adds it or takes it away), and a
-    // drag moves it, or resizes it by the end grabbed. Elsewhere in the rail, as in a highway's phrase rail, the Select, Place
-    // and Phrase tools draw new star power, and the others, or Shift, leave the rail as a click does, clearing the selection.
+    // drag moves it, or resizes it by the end grabbed. Elsewhere in the rail, as in a highway's phrase rail, the Select and
+    // Place tools draw new star power, and the others, or Shift, leave the rail as a click does, clearing the selection.
     private Gesture? PressVocalStarPower(VocalPoint point, VocalTrackContent content, bool shift)
     {
         var selection = _session.Selection;

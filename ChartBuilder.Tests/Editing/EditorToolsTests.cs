@@ -490,7 +490,7 @@ public sealed class EditorToolsTests
         var track = Expert(session);
         track.Notes.Add(new EditableNote(0, 1, 2));
 
-        foreach (var tool in (EditorTool[])[EditorTool.Erase, EditorTool.Phrase, EditorTool.Tempo, EditorTool.Sync])
+        foreach (var tool in (EditorTool[])[EditorTool.Erase, EditorTool.Tempo, EditorTool.Sync])
         {
             session.Tool = tool;
             Assert.IsNull(session.Tools.GrabAt(At(session, 0, 2, view)), $"{tool} doesn't grab the note.");

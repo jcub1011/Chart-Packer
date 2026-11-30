@@ -712,7 +712,7 @@ namespace ChartBuilder.Controls.Editing
 
         /// <summary>
         /// What follows the pointer and the focus: the place tool's ghost, what the erase tool would take away, where the
-        /// Phrase tool would start drawing, where the Tempo tool would add a marker, where the Loop tool would start
+        /// phrase rail would start drawing, where the Tempo tool would add a marker, where the Loop tool would start
         /// drawing a region, where the Sync tool would start drawing one, the synchronized region's notes, its X and what
         /// of it the pointer would take hold of, the loop region's X and what of it the pointer would take hold of, the
         /// cursor, a box being drawn, and the focus's edge.
@@ -862,13 +862,13 @@ namespace ChartBuilder.Controls.Editing
         }
 
         /// <summary>
-        /// Whether the place tool's ghost, the erase tool's red, the Phrase tool's line or the Tempo tool's marker preview
+        /// Whether the place tool's ghost, the erase tool's red, the phrase rail's line or the Tempo tool's marker preview
         /// is shown under the pointer, which follow the song as it moves under it; or the note or bar a press would grab,
         /// with the Select tool or with Shift lending it, which is lit wherever the song brings one under the pointer and
         /// let go of when it moves on; or, with a synchronized region or the loop region drawn, its X and hover, which do too.
         /// </summary>
         private bool IsHoverShown => _hover is { } hover && !_isPressed
-            && (Session?.Tool is EditorTool.Place or EditorTool.Erase or EditorTool.Phrase or EditorTool.Tempo or EditorTool.Align
+            && (Session?.Tool is EditorTool.Place or EditorTool.Erase or EditorTool.Tempo or EditorTool.Align
                 || Session?.Sync.IsActive == true
                 || Session?.Loop?.Span is not null
                 || ((Session?.Tool == EditorTool.Select || (_keys & KeyModifiers.Shift) != 0)
@@ -3094,16 +3094,14 @@ namespace ChartBuilder.Controls.Editing
 
         /// <summary>
         /// Where a press would start drawing, on the grid: a line across the lanes in the colour of the kind drawn, and a
-        /// mark in its row of the rail. The Phrase tool draws where a press does in the lanes; the Select, Place and Phrase
-        /// tools draw in an empty part of the rail, where the row's kind is drawn whatever's picked. None where a press does
+        /// mark in its row of the rail. The Select and Place tools draw in an empty part of the rail, where the row's kind
+        /// is drawn. None where a press does
         /// something else, such as on a phrase's bar or a proposed phrase's ghost, with Shift held, which lends the select
         /// tool's press; nor where a press is refused, as a disco flip section is off Pro drums.
         /// </summary>
         private void DrawPhraseHover(IHighwayCanvas context, EditorSession session, ChartTrackKey key, EditablePart part, IReadOnlyList<RailKind> rows, LaneProjection projection, LaneSlots slots)
         {
             if (_hover is not { } hover || _isPressed || (_keys & KeyModifiers.Shift) != 0 || PointAt(hover) is not { } point)
-                return;
-            if (point.Rail is null && session.Tool != EditorTool.Phrase)
                 return;
             if (session.Tools.PhraseDrawAt(point) is not { } draw || !session.Tools.DrawsIn(key, draw.Kind))
                 return;
@@ -3120,7 +3118,7 @@ namespace ChartBuilder.Controls.Editing
 
         /// <summary>
         /// Where a press of the Tempo tool would add a tempo marker: a line across the lanes in the tempo markers' amber,
-        /// on the grid step the press would snap to, as the Phrase tool's hover line is drawn. None over a change the press
+        /// on the grid step the press would snap to, as the phrase rail's hover line is drawn. None over a change the press
         /// would drag instead, in the phrase rail, or with Shift held or the Sync tool's press.
         /// </summary>
         private void DrawTempoHover(IHighwayCanvas context, EditorSession session, LaneProjection projection, LaneSlots slots)
@@ -3140,7 +3138,7 @@ namespace ChartBuilder.Controls.Editing
 
         /// <summary>
         /// Where a press of the Sync tool would start drawing a synchronized region: a line across the lanes in the
-        /// region's orange, on the grid step the press would snap to, as the Phrase tool's hover line is drawn. None
+        /// region's orange, on the grid step the press would snap to, as the phrase rail's hover line is drawn. None
         /// where a press does something else: on the region or a passage synced with it, on its X, or one that isn't the
         /// Sync tool's press.
         /// </summary>
@@ -3257,7 +3255,7 @@ namespace ChartBuilder.Controls.Editing
 
         /// <summary>
         /// Where a press of the Loop tool would start drawing the loop region: a line across the lanes in the region's
-        /// green, on the grid step the press would snap to, as the Phrase tool's hover line is drawn. None where a press
+        /// green, on the grid step the press would snap to, as the phrase rail's hover line is drawn. None where a press
         /// does something else: on the region, on its X, or one that isn't the Loop tool's press.
         /// </summary>
         private void DrawLoopLine(IHighwayCanvas context, EditorSession session, LaneProjection projection, LaneSlots slots)

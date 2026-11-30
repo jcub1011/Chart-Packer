@@ -181,7 +181,6 @@ written from the formats' published descriptions; no code from any implementatio
 | [folder-open](https://lucide.dev/icons/folder-open) | Choose the songs folder; open; show in the file manager |
 | [folder-output](https://lucide.dev/icons/folder-output) | Choose the output folder; export |
 | [funnel](https://lucide.dev/icons/funnel) | Filter |
-| [highlighter](https://lucide.dev/icons/highlighter) | The Phrase tool |
 | [image](https://lucide.dev/icons/image) | An image |
 | [info](https://lucide.dev/icons/info) | More information |
 | [link](https://lucide.dev/icons/link) | The Sync tool |

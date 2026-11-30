@@ -97,9 +97,9 @@ public sealed class BuilderKeysTests
         ("tools", "Alt+D1", "Alt+Digit1", BuilderKeys.ToolSelect),
         ("tools", "Alt+D2", "Alt+Digit2", BuilderKeys.ToolPlace),
         ("tools", "Alt+D3", "Alt+Digit3", BuilderKeys.ToolErase),
-        ("tools", "Alt+D4", "Alt+Digit4", BuilderKeys.ToolPhrase),
-        ("tools", "Alt+D5", "Alt+Digit5", BuilderKeys.ToolTempo),
-        ("tools", "Alt+D6", "Alt+Digit6", BuilderKeys.ToolSync),
+        ("tools", "Alt+D4", "Alt+Digit4", BuilderKeys.ToolTempo),
+        ("tools", "Alt+D5", "Alt+Digit5", BuilderKeys.ToolSync),
+        ("tools", "Alt+D6", "Alt+Digit6", BuilderKeys.ToolAlign),
         ("tools", "L", "L", BuilderKeys.LoopTool),
 
         // The lane canvas, which EditorKeys switched on the physical key.

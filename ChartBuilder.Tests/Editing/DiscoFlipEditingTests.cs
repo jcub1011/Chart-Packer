@@ -8,7 +8,7 @@ namespace ChartBuilder.Tests.Editing;
 
 /// <summary>
 /// Disco flip in the editor (charter-spec C6 item 7, C8, C3 item 4): notes inside a section drawn and edited on the pads
-/// the player hits, as the game view reads the flip, and the sections in the phrase rail, the Phrase tool and Properties,
+/// the player hits, as the game view reads the flip, and the sections in the phrase rail and Properties,
 /// as the tools carry them out.
 /// </summary>
 [TestClass]
@@ -134,9 +134,8 @@ public sealed class DiscoFlipEditingTests
         Assert.AreEqual(Red, session.ShownLane(DrumsExpert, Pad(480, Red)));
         Assert.IsEmpty(session.DiscoFlipRangesOf(DrumsExpert));
 
-        session.Tool = EditorTool.Phrase;
-        session.PhraseKind = RailKind.DiscoFlip;
-        DragFromTo(session, At(session, 0, Red, key: DrumsExpert), At(session, 960, Red, key: DrumsExpert));
+        session.Tool = EditorTool.Select;
+        DragFromTo(session, RailAt(session, 0, RailKind.DiscoFlip, key: DrumsExpert), RailAt(session, 960, RailKind.DiscoFlip, key: DrumsExpert));
         Assert.AreEqual(Yellow, session.ShownLane(DrumsExpert, Pad(480, Red)), "Drawn.");
         Assert.HasCount(1, session.DiscoFlipRangesOf(DrumsExpert));
 
@@ -155,8 +154,8 @@ public sealed class DiscoFlipEditingTests
 
         // Easy's section ends after its last note, so Medium carries the flip, until a note on Easy is the first at or
         // after the mix that ends it.
-        session.PhraseKind = RailKind.DiscoFlip;
-        DragFromTo(session, At(session, 0, Red, key: easy), At(session, 1920, Red, key: easy));
+        session.Tool = EditorTool.Select;
+        DragFromTo(session, RailAt(session, 0, RailKind.DiscoFlip, key: easy), RailAt(session, 1920, RailKind.DiscoFlip, key: easy));
         Assert.AreEqual(Yellow, session.ShownLane(DrumsMedium, Pad(0, Red)));
 
         session.Tool = EditorTool.Place;
@@ -335,10 +334,10 @@ public sealed class DiscoFlipEditingTests
         Assert.AreEqual(Yellow, session.ShownLane(DrumsExpert, Pad(960, Red)));
     }
 
-    // The rail and the Phrase tool.
+    // The rail.
 
     [TestMethod]
-    public void TheRailHasADiscoFlipRowOnEveryDrumsVariantButThePickerOffersItOnProOnly()
+    public void TheRailHasADiscoFlipRowOnEveryDrumsVariantButOffersItToDrawOnProOnly()
     {
         Assert.AreEqual(RailKind.DiscoFlip, PhraseRail.RowsOf(ChartInstrumentKind.Drums)[^1]);
         Assert.DoesNotContain(RailKind.DiscoFlip, PhraseRail.RowsOf(ChartInstrumentKind.FiveFret).ToList());
@@ -351,29 +350,11 @@ public sealed class DiscoFlipEditingTests
     }
 
     [TestMethod]
-    public void DiscoFlipPickedGoesBackToStarPowerWhenTheDrumsStopBeingProOrTheFocusLeavesThem()
+    public void ASectionCanBeDrawnOnlyInProDrumsLanesAndAPhraseInAny()
     {
         var chart = Drums();
         chart.AddPart(ChartInstrument.Guitar);
         var session = Of(chart, focused: DrumsExpert);
-
-        session.PhraseKind = RailKind.DiscoFlip;
-        session.Execute(new SetDrumsVariant(DrumsVariant.FourLane));
-        Assert.AreEqual((RailKind)PhraseKind.StarPower, session.PhraseKind);
-
-        session.Undo();
-        session.PhraseKind = RailKind.DiscoFlip;
-        session.Focused = GuitarExpert;
-        Assert.AreEqual((RailKind)PhraseKind.StarPower, session.PhraseKind);
-    }
-
-    [TestMethod]
-    public void ThePhraseToolDrawsASectionOnlyInProDrumsLanesAndAPhraseInAny()
-    {
-        var chart = Drums();
-        chart.AddPart(ChartInstrument.Guitar);
-        var session = Of(chart, focused: DrumsExpert);
-        session.Tool = EditorTool.Phrase;
 
         Assert.IsTrue(session.Tools.DrawsIn(DrumsExpert, RailKind.DiscoFlip));
         Assert.IsFalse(session.Tools.DrawsIn(GuitarExpert, RailKind.DiscoFlip), "Its start isn't shown there, as a press is refused.");
@@ -382,13 +363,12 @@ public sealed class DiscoFlipEditingTests
 
     [TestMethod]
     [DynamicData(nameof(Views))]
-    public void ThePhraseToolDrawsASectionOnTheLanesDifficultyAsOneStep(LaneView view)
+    public void DrawingASectionInTheRailMakesItOnTheLanesDifficultyAsOneStep(LaneView view)
     {
         var session = Of(Drums(), focused: DrumsExpert);
-        session.Tool = EditorTool.Phrase;
-        session.PhraseKind = RailKind.DiscoFlip;
+        session.Tool = EditorTool.Place;
 
-        DragFromTo(session, At(session, 950, Red, view, DrumsExpert), At(session, 130, Blue, view, DrumsExpert));
+        DragFromTo(session, RailAt(session, 950, RailKind.DiscoFlip, view, DrumsExpert), RailAt(session, 130, RailKind.DiscoFlip, view, DrumsExpert));
 
         var drawn = new DiscoFlipRange(120, 960, 0);
         Assert.AreSequenceEqual([drawn], Ranges(session, ChartDifficulty.Expert));
@@ -396,7 +376,7 @@ public sealed class DiscoFlipEditingTests
         Assert.AreEqual(1, session.UndoStack.UndoCount);
         Assert.AreSequenceEqual([new DiscoFlipSection(ChartDifficulty.Expert, drawn)], session.Selection.DiscoFlips.ToList());
 
-        // In the rail's row too, and a click adds nothing.
+        // Again, and a click adds nothing.
         DragFromTo(session, RailAt(session, 1920, RailKind.DiscoFlip, view, DrumsExpert), RailAt(session, 2880, RailKind.DiscoFlip, view, DrumsExpert));
         Click(session, RailAt(session, 4000, RailKind.DiscoFlip, view, DrumsExpert));
         Assert.AreSequenceEqual([drawn, new DiscoFlipRange(1920, 2880, 0)], Ranges(session, ChartDifficulty.Expert));
@@ -446,16 +426,15 @@ public sealed class DiscoFlipEditingTests
         var chart = Drums();
         new AddDiscoFlip(ChartDifficulty.Expert, 960, 1920).Apply(chart);
         var session = Of(chart, focused: DrumsExpert);
-        session.Tool = EditorTool.Phrase;
-        session.PhraseKind = RailKind.DiscoFlip;
+        session.Tool = EditorTool.Select;
 
-        session.Tools.Press(At(session, 0, Red, view, DrumsExpert));
-        session.Tools.Drag(At(session, 480, Red, view, DrumsExpert));
+        session.Tools.Press(RailAt(session, 0, RailKind.DiscoFlip, view, DrumsExpert));
+        session.Tools.Drag(RailAt(session, 480, RailKind.DiscoFlip, view, DrumsExpert));
         Assert.IsTrue(session.HasPreview);
-        session.Tools.Drag(At(session, 1440, Red, view, DrumsExpert));
+        session.Tools.Drag(RailAt(session, 1440, RailKind.DiscoFlip, view, DrumsExpert));
         Assert.IsFalse(session.HasPreview);
         Assert.IsNotNull(session.Status);
-        session.Tools.Release(At(session, 1440, Red, view, DrumsExpert));
+        session.Tools.Release(RailAt(session, 1440, RailKind.DiscoFlip, view, DrumsExpert));
 
         Assert.AreSequenceEqual([new DiscoFlipRange(960, 1920, 0)], Ranges(session, ChartDifficulty.Expert));
         Assert.AreEqual(0, session.UndoStack.UndoCount);
@@ -467,13 +446,11 @@ public sealed class DiscoFlipEditingTests
     public void DrawingASectionOnDrumsThatArentProIsRefused(DrumsVariant variant)
     {
         var session = Of(Drums(variant), focused: DrumsExpert);
-        session.Tool = EditorTool.Phrase;
-        session.PhraseKind = RailKind.DiscoFlip;
+        session.Tool = EditorTool.Select;
 
-        DragFromTo(session, At(session, 0, Red, key: DrumsExpert), At(session, 960, Red, key: DrumsExpert));
+        DragFromTo(session, RailAt(session, 0, RailKind.DiscoFlip, key: DrumsExpert), RailAt(session, 960, RailKind.DiscoFlip, key: DrumsExpert));
 
         Assert.IsEmpty(Ranges(session, ChartDifficulty.Expert));
-        Assert.IsNotNull(session.Status);
     }
 
     [TestMethod]

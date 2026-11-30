@@ -24,10 +24,9 @@ public sealed class ToolShortcutTests
     [DataRow(PhysicalKey.Digit1, Key.D1, EditorTool.Select)]
     [DataRow(PhysicalKey.Digit2, Key.D2, EditorTool.Place)]
     [DataRow(PhysicalKey.Digit3, Key.D3, EditorTool.Erase)]
-    [DataRow(PhysicalKey.Digit4, Key.D4, EditorTool.Phrase)]
-    [DataRow(PhysicalKey.Digit5, Key.D5, EditorTool.Tempo)]
-    [DataRow(PhysicalKey.Digit6, Key.D6, EditorTool.Sync)]
-    [DataRow(PhysicalKey.Digit7, Key.D7, EditorTool.Align)]
+    [DataRow(PhysicalKey.Digit4, Key.D4, EditorTool.Tempo)]
+    [DataRow(PhysicalKey.Digit5, Key.D5, EditorTool.Sync)]
+    [DataRow(PhysicalKey.Digit6, Key.D6, EditorTool.Align)]
     public void AltAndADigitPicksTheToolInToolbarOrder(PhysicalKey key, Key typed, EditorTool expected) =>
         Assert.AreEqual(expected, ToolPicked(key, typed, KeyModifiers.Alt));
 
@@ -38,6 +37,7 @@ public sealed class ToolShortcutTests
     [DataRow(PhysicalKey.Digit1, Key.D1, KeyModifiers.Alt | KeyModifiers.Control)]
     [DataRow(PhysicalKey.Digit1, Key.D1, KeyModifiers.Alt | KeyModifiers.Shift)]
     [DataRow(PhysicalKey.Digit0, Key.D0, KeyModifiers.Alt)]
+    [DataRow(PhysicalKey.Digit7, Key.D7, KeyModifiers.Alt)]
     [DataRow(PhysicalKey.Digit8, Key.D8, KeyModifiers.Alt)]
     [DataRow(PhysicalKey.L, Key.L, KeyModifiers.Alt)]
     [DataRow(PhysicalKey.ArrowUp, Key.Up, KeyModifiers.Alt)]

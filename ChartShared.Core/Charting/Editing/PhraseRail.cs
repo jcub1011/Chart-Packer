@@ -3,7 +3,7 @@ using ChartShared.Core.Charts;
 namespace ChartShared.Core.Charting.Editing;
 
 /// <summary>
-/// What a row of the phrase rail holds, and what the Phrase tool draws (charter-spec C8): a kind of phrase, or a drums
+/// What a row of the phrase rail holds, and what it draws (charter-spec C8): a kind of phrase, or a drums
 /// difficulty's disco flip sections (C6 item 7), which aren't phrases but are drawn and edited as they are. A
 /// <see cref="PhraseKind"/> is one as it is.
 /// </summary>
@@ -30,9 +30,7 @@ public readonly record struct RailKind
 /// <summary>
 /// The phrase rail beside a lane (charter-spec C8): a row for each kind of phrase the part can have, in a fixed order, in
 /// which every phrase of the part is drawn as a bar, so overlapping ones don't hide each other; on drums, then a row of
-/// the lane's difficulty's disco flip sections (C6 item 7), drawn and edited as phrases are. The Phrase tool offers the
-/// same kinds.
-/// </summary>
+/// the lane's difficulty's disco flip sections (C6 item 7), drawn and edited as phrases are./// </summary>
 public static class PhraseRail
 {
     private static readonly PhraseKind[] FretKinds = [PhraseKind.StarPower, PhraseKind.Solo, PhraseKind.BigRockEnding];
@@ -54,7 +52,7 @@ public static class PhraseRail
     public static IReadOnlyList<RailKind> RowsOf(ChartInstrumentKind kind) => kind == ChartInstrumentKind.Drums ? DrumRows : FretRows;
 
     /// <summary>
-    /// The kinds the Phrase tool offers for a part of <paramref name="kind"/>: the rail's rows, but disco flip only on Pro
+    /// The kinds the rail draws for a part of <paramref name="kind"/>: the rail's rows, but disco flip only on Pro
     /// drums (<paramref name="proDrums"/>), the only drums the games flip.
     /// </summary>
     public static IReadOnlyList<RailKind> ToolKindsOf(ChartInstrumentKind kind, bool proDrums) =>

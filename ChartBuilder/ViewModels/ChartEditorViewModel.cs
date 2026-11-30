@@ -27,9 +27,6 @@ namespace ChartBuilder.ViewModels
     /// <summary>A snap the toolbar offers.</summary>
     public sealed record SnapChoice(int Division, string Label);
 
-    /// <summary>A kind of phrase the toolbar's picker offers the Phrase tool, or disco flip.</summary>
-    public sealed record PhraseKindChoice(RailKind Kind, string Label);
-
     /// <summary>
     /// The chart's editor (charter-spec §4.5, C3): the lanes and their canvases, the tools, the snap, and the editor's
     /// <see cref="EditorSession"/>, joined to playback. The cursor is the lanes' strike line and the playhead: it follows
@@ -48,11 +45,6 @@ namespace ChartBuilder.ViewModels
         // the loop region does on or off (C10 item 2), a longer press only uses the tool.
         private static readonly TimeSpan LoopTapTime = TimeSpan.FromMilliseconds(400);
 
-        // The Phrase tool's kinds, for 5-fret and GHL, for 4-lane and 5-lane drums, and for Pro drums, which have disco flip.
-        private static readonly IReadOnlyList<PhraseKindChoice> FretPhraseChoices = PhraseChoicesOf(ChartInstrumentKind.FiveFret, proDrums: false);
-        private static readonly IReadOnlyList<PhraseKindChoice> DrumPhraseChoices = PhraseChoicesOf(ChartInstrumentKind.Drums, proDrums: false);
-        private static readonly IReadOnlyList<PhraseKindChoice> ProDrumPhraseChoices = PhraseChoicesOf(ChartInstrumentKind.Drums, proDrums: true);
-
         private readonly BuilderSettingsService _settings;
         private readonly IConfirmationService _confirmations;
         private readonly IAuthoringDialogService? _dialogs;
@@ -62,7 +54,6 @@ namespace ChartBuilder.ViewModels
         private readonly TapTempo _taps = new();
         private double _firstTap;
         private bool _syncing;
-        private IReadOnlyList<PhraseKindChoice>? _phraseChoices;
 
         // The modifier keys held (HoldModifiers), whose swaps the place tool's options show while they're held.
         private EditorModifiers _heldModifiers;
@@ -274,12 +265,6 @@ namespace ChartBuilder.ViewModels
             set => SetTool(EditorTool.Erase, value);
         }
 
-        public bool IsPhraseTool
-        {
-            get => Session.Tool == EditorTool.Phrase;
-            set => SetTool(EditorTool.Phrase, value);
-        }
-
         public bool IsTempoTool
         {
             get => Session.Tool == EditorTool.Tempo;
@@ -327,36 +312,6 @@ namespace ChartBuilder.ViewModels
             if (tapped && Session.LoopToolHeld && !Session.LoopTouched && Playback.HasLoop)
                 Playback.IsLooping = !Playback.IsLooping;
             Session.LoopToolHeld = false;
-        }
-
-        /// <summary>
-        /// The kinds of phrase the Phrase tool offers for the part in focus (charter-spec C8): star power, solos and big
-        /// rock endings on 5-fret and GHL; star power, solos, fills, rolls and trills on drums, whose big rock ending is a
-        /// fill after <c>[coda]</c>; and on Pro drums, disco flip too (C6 item 7), the only drums the games flip.
-        /// </summary>
-        public IReadOnlyList<PhraseKindChoice> PhraseKindChoices =>
-            Session.Focused is { } key && ChartInstruments.KindOf(key.Instrument) == ChartInstrumentKind.Drums
-                ? Session.IsProDrums ? ProDrumPhraseChoices : DrumPhraseChoices
-                : FretPhraseChoices;
-
-        /// <summary>The kind the Phrase tool draws. Picking one picks the Phrase tool too.</summary>
-        public PhraseKindChoice? SelectedPhraseKind
-        {
-            get
-            {
-                var kind = Session.PhraseKind;
-                if (kind.Phrase is { } phrase && Session.Focused is { } key)
-                    kind = PhraseRail.RowOf(ChartInstruments.KindOf(key.Instrument), phrase);
-                return PhraseKindChoices.FirstOrDefault(c => c.Kind == kind);
-            }
-
-            set
-            {
-                if (value is null || value.Kind == Session.PhraseKind)
-                    return;
-                Session.PhraseKind = value.Kind;
-                Session.Tool = EditorTool.Phrase;
-            }
         }
 
         // The kind of part in focus, which the place tool's options are offered for; null for none.
@@ -731,7 +686,6 @@ namespace ChartBuilder.ViewModels
             OnPropertyChanged(nameof(IsSelectTool));
             OnPropertyChanged(nameof(IsPlaceTool));
             OnPropertyChanged(nameof(IsEraseTool));
-            OnPropertyChanged(nameof(IsPhraseTool));
             OnPropertyChanged(nameof(IsTempoTool));
             OnPropertyChanged(nameof(IsSyncTool));
             OnPropertyChanged(nameof(IsLoopTool));
@@ -748,7 +702,6 @@ namespace ChartBuilder.ViewModels
                 RefreshPlacing();
             }
 
-            RefreshPhraseChoices();
             RefreshVisibleSpan();
             AudioAssist.Refresh();
             ScheduleRefresh();
@@ -776,21 +729,6 @@ namespace ChartBuilder.ViewModels
             OnPropertyChanged(nameof(PlaceDoubleKick));
         }
 
-        /// <summary>
-        /// The picker's list and pick, after the focus or the drums' variant changes. The list changes only with the kind of
-        /// part in focus and whether drums are Pro, so it isn't rebuilt on every change.
-        /// </summary>
-        private void RefreshPhraseChoices()
-        {
-            if (!ReferenceEquals(_phraseChoices, PhraseKindChoices))
-            {
-                _phraseChoices = PhraseKindChoices;
-                OnPropertyChanged(nameof(PhraseKindChoices));
-            }
-
-            OnPropertyChanged(nameof(SelectedPhraseKind));
-        }
-
         /// <summary>A phrase's kind, in words: Star power, Solo, Drum fill…</summary>
         internal static string PhraseKindName(PhraseKind kind) => kind switch
         {
@@ -802,23 +740,8 @@ namespace ChartBuilder.ViewModels
             _ => Strings.PhraseKindBigRockEnding,
         };
 
-        /// <summary>A kind the Phrase tool draws, in words: a phrase's kind, or Disco flip.</summary>
+        /// <summary>A rail row's kind, in words: a phrase's kind, or Disco flip.</summary>
         internal static string PhraseKindName(RailKind kind) => kind.Phrase is { } phrase ? PhraseKindName(phrase) : Strings.PhraseKindDiscoFlip;
-
-        private static IReadOnlyList<PhraseKindChoice> PhraseChoicesOf(ChartInstrumentKind kind, bool proDrums) =>
-            [.. PhraseRail.ToolKindsOf(kind, proDrums).Select(k => new PhraseKindChoice(k, PhraseKindTitle(k)))];
-
-        /// <summary>A kind the Phrase tool draws, in title case, as its picker names it: Star Power, Drum Fill, Disco Flip…</summary>
-        private static string PhraseKindTitle(RailKind kind) => kind.Phrase switch
-        {
-            null => Strings.PhraseKindTitleDiscoFlip,
-            PhraseKind.StarPower => Strings.PhraseKindTitleStarPower,
-            PhraseKind.Solo => Strings.PhraseKindTitleSolo,
-            PhraseKind.DrumFill => Strings.PhraseKindTitleDrumFill,
-            PhraseKind.Roll => Strings.PhraseKindTitleRoll,
-            PhraseKind.Trill => Strings.PhraseKindTitleTrill,
-            _ => Strings.PhraseKindTitleBigRockEnding,
-        };
 
         // What the session says is why something was refused.
         private void OnStatusPosted(object? sender, string status) => Messages.Warning(status);
@@ -831,7 +754,6 @@ namespace ChartBuilder.ViewModels
                 return;
             ScheduleRefresh();
             Properties.Refresh();
-            RefreshPhraseChoices();
             foreach (var lane in Lanes.All)
                 lane.RefreshDifficulties();
         }

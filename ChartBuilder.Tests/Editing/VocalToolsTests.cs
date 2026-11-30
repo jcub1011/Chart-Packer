@@ -239,22 +239,10 @@ public sealed class VocalToolsTests
     // Phrases.
 
     [TestMethod]
-    public void ThePhraseToolDrawsAPhraseAndSelectsIt()
-    {
-        var session = Of(WithVocals([new(0, 100, 60)]));
-        session.Tool = EditorTool.Phrase;
-
-        DragFromTo(session, VocalAt(5, 60), VocalAt(950, 60));
-
-        Assert.AreEqual(new VocalPhraseEvent(0, 960), Vocals(session).Phrases.Single());
-        Assert.AreSequenceEqual([new VocalPhraseEvent(0, 960)], [.. session.Selection.VocalPhrases]);
-    }
-
-    [TestMethod]
     public void APhraseThatWouldOverlapAnotherIsRefused()
     {
         var session = Of(WithVocals([], phrases: [new(480, 480)]));
-        session.Tool = EditorTool.Phrase;
+        session.Tool = EditorTool.Select;
 
         DragFromTo(session, PhraseStripAt(0), PhraseStripAt(720));
 
@@ -284,7 +272,7 @@ public sealed class VocalToolsTests
     {
         const VocalPhraseMarkers both = VocalPhraseMarkers.Primary | VocalPhraseMarkers.Secondary;
         var session = Of(WithVocals([], phrases: [new(0, 480, both)]));
-        session.Tool = EditorTool.Phrase;
+        session.Tool = EditorTool.Select;
 
         DragFromTo(session, PhraseStripAt(960), PhraseStripAt(1440));
 
@@ -294,8 +282,7 @@ public sealed class VocalToolsTests
     [TestMethod]
     [DataRow(EditorTool.Select)]
     [DataRow(EditorTool.Place)]
-    [DataRow(EditorTool.Phrase)]
-    public void TheSelectPlaceAndPhraseToolsDrawAPhraseInAnEmptyPartOfTheStrip(EditorTool tool)
+    public void TheSelectAndPlaceToolsDrawAPhraseInAnEmptyPartOfTheStrip(EditorTool tool)
     {
         var session = Of(WithVocals([new(0, 100, 60)]));
         session.Tool = tool;
