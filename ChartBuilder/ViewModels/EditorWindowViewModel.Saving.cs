@@ -126,7 +126,7 @@ namespace ChartBuilder.ViewModels
             var remembered = _settings.Settings;
             remembered.LastExportFolder = dialog.ExportFolder;
             remembered.LastExportPolicy = dialog.Policy;
-            remembered.LastTranscodeToOpus = dialog.TranscodeToOpus;
+            remembered.LastAudioProcessing = dialog.AudioProcessing;
             remembered.LastTranscodeBitrateKbps = dialog.TranscodeBitrateKbps;
             remembered.LastStripVideoAudio = dialog.StripAudioFromVideo;
             _settings.Save();
@@ -265,7 +265,7 @@ namespace ChartBuilder.ViewModels
                 Findings.ErrorCount,
                 Song.PendingChanges().Count + Song.Media.Count + (_undo.IsDirty ? 1 : 0),
                 _settings.Settings.LastExportPolicy ?? packSettings.Policy,
-                _settings.Settings.LastTranscodeToOpus,
+                _settings.Settings.LastAudioProcessing,
                 targetFor,
                 _services.FolderPicker,
                 Strings.PackPickerTitle,
@@ -308,8 +308,9 @@ namespace ChartBuilder.ViewModels
         {
             var options = new PackOptions(
                 TranscodeToOpus: dialog.TranscodeToOpus,
-                OpusBitrateKbps: dialog.TranscodeBitrateKbps);
-            IPackTranscoder? transcoder = dialog.TranscodeToOpus ? new OpusPackTranscoder() : null;
+                OpusBitrateKbps: dialog.TranscodeBitrateKbps,
+                CombineStems: dialog.CombineStems);
+            IPackTranscoder? transcoder = dialog.ProcessesAudio ? new OpusPackTranscoder() : null;
 
             // The .sng is held while it's written, so a song open elsewhere isn't written over (charter-spec §4.8).
             var locks = new SongLockSet(SongLockHolder.ChartBuilder);

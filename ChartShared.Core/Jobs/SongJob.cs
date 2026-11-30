@@ -33,7 +33,7 @@ public static class SongJob
     /// <param name="progress">Receives each item's result.</param>
     /// <param name="layout">Whether outputs mirror each entry's place under <paramref name="scanRoot"/> or all go directly in <paramref name="destinationRoot"/>.</param>
     /// <param name="options">Pack options; the defaults when <see langword="null"/>.</param>
-    /// <param name="transcoder">Transcodes non-Opus stems when <see cref="PackOptions.TranscodeToOpus"/>; no transcoding when <see langword="null"/>.</param>
+    /// <param name="transcoder">Transcodes non-Opus stems when <see cref="PackOptions.TranscodeToOpus"/>, or mixes them when <see cref="PackOptions.CombineStems"/>; no transcoding when <see langword="null"/>.</param>
     /// <param name="exportProgress">Receives transcode and pack progress for the item in flight; may be <see langword="null"/>.</param>
     /// <param name="locks">Holds each output while it's written; outputs aren't held when <see langword="null"/>.</param>
     /// <param name="cancellationToken">Stops the job.</param>
@@ -116,12 +116,15 @@ public static class SongJob
             string? transcodeFolder = null;
             try
             {
-                if (effective.TranscodeToOpus && transcoder is not null && transcoder.IsAvailable)
+                if ((effective.TranscodeToOpus || effective.CombineStems) && transcoder is not null && transcoder.IsAvailable)
                 {
                     transcodeFolder = StagingPath.For(target!);
                     Directory.CreateDirectory(transcodeFolder);
-                    IReadOnlyList<SngSourceFile> included = await transcoder.TranscodeAsync(
-                        plan, transcodeFolder, effective.OpusBitrateKbps, exportProgress, cancellationToken).ConfigureAwait(false);
+                    IReadOnlyList<SngSourceFile> included = effective.CombineStems
+                        ? await transcoder.CombineAsync(
+                            plan, transcodeFolder, effective.OpusBitrateKbps, exportProgress, cancellationToken).ConfigureAwait(false)
+                        : await transcoder.TranscodeAsync(
+                            plan, transcodeFolder, effective.OpusBitrateKbps, exportProgress, cancellationToken).ConfigureAwait(false);
                     plan = plan with { Included = included };
                 }
 

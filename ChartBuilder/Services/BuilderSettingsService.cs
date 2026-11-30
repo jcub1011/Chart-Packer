@@ -69,6 +69,8 @@ namespace ChartBuilder.Services
                 settings.LastExportFolder = null;
             if (settings.LastExportPolicy is not null && !Enum.IsDefined(settings.LastExportPolicy.Value))
                 settings.LastExportPolicy = null;
+            if (!Enum.IsDefined(settings.LastAudioProcessing))
+                settings.LastAudioProcessing = ChartShared.Core.Packing.AudioProcessing.None;
             settings.CalibrationPrompted = [.. (settings.CalibrationPrompted ?? []).Where(d => !string.IsNullOrEmpty(d)).Distinct()];
             if (!Enum.IsDefined(settings.StartupAction))
                 settings.StartupAction = StartupAction.BlankChart;

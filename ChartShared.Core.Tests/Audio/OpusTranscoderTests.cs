@@ -172,6 +172,99 @@ public sealed class OpusTranscoderTests
         Assert.IsEmpty(Directory.GetFileSystemEntries(_root.FullName, "*.chartpacker-tmp", SearchOption.AllDirectories));
     }
 
+    private async Task<JobItemResult> PackSong(string song, PackOptions options)
+    {
+        var entries = SongLibraryScanner.Enumerate(_root.FullName, 2, TestContext.CancellationToken).ToList();
+        var results = new List<JobItemResult>();
+        await SongJob.RunAsync(
+            JobKind.Pack, entries, _root.FullName, _root.FullName, OverwritePolicy.Overwrite,
+            new SyncProgress<JobItemResult>(results.Add), OutputLayout.Mirror,
+            options, new OpusPackTranscoder(), cancellationToken: TestContext.CancellationToken);
+        return results.Single();
+    }
+
+    private static string NewSong(string root, string name)
+    {
+        string song = Path.Combine(root, name);
+        Directory.CreateDirectory(song);
+        File.WriteAllText(Path.Combine(song, "song.ini"), "[song]\nname = Test\n");
+        return song;
+    }
+
+    [TestMethod]
+    public async Task CombineMixesStemsIntoOneTrackDecodedFromTheOriginals()
+    {
+        string song = NewSong(_root.FullName, "Song");
+        File.WriteAllBytes(Path.Combine(song, "guitar.wav"), TestAudio.Wav(48000, 48000, 1, (n, _) => 0.25f * MathF.Sin(2 * MathF.PI * 440 * n / 48000)));
+        File.WriteAllBytes(Path.Combine(song, "drums.wav"), TestAudio.Wav(48000, 48000, 1, (n, _) => 0.25f * MathF.Sin(2 * MathF.PI * 1000 * n / 48000)));
+        File.WriteAllBytes(Path.Combine(song, "preview.wav"), TestAudio.Wav(24000, 48000, 1, (n, _) => 0.1f));
+
+        var packed = await PackSong(song, new PackOptions(CombineStems: true, OpusBitrateKbps: 128));
+
+        Assert.AreEqual(JobItemStatus.Succeeded, packed.Status, packed.ErrorMessage ?? string.Join("; ", packed.Findings.Select(f => f.Message)));
+        var read = SngReader.Read(packed.OutputPath!, TestContext.CancellationToken);
+        Assert.IsFalse(read.HasErrors);
+        Assert.AreSequenceEqual(["preview.opus", "song.opus"], [.. read.Files.Select(f => f.Name).Order(StringComparer.Ordinal)]);
+        Assert.IsEmpty(Directory.GetFileSystemEntries(_root.FullName, "*.chartpacker-tmp", SearchOption.AllDirectories));
+    }
+
+    [TestMethod]
+    public async Task CombineSumsTheOriginalStems()
+    {
+        string song = NewSong(_root.FullName, "Song");
+        File.WriteAllBytes(Path.Combine(song, "guitar.wav"), TestAudio.Wav(48000, 48000, 1, (n, _) => 0.25f * MathF.Sin(2 * MathF.PI * 440 * n / 48000)));
+        File.WriteAllBytes(Path.Combine(song, "drums.wav"), TestAudio.Wav(48000, 48000, 1, (n, _) => 0.25f * MathF.Sin(2 * MathF.PI * 1000 * n / 48000)));
+        string temp = Directory.CreateDirectory(Path.Combine(_root.FullName, "tmp")).FullName;
+        var plan = await PackPlanner.PlanAsync(song, cancellationToken: TestContext.CancellationToken);
+
+        var included = await new OpusPackTranscoder().CombineAsync(plan, temp, 128, progress: null, TestContext.CancellationToken);
+
+        var combined = included.Single();
+        Assert.AreEqual("song.opus", combined.StoredName);
+        using var decoded = AudioDecoder.Open(File.OpenRead(combined.SourcePath), "song.opus");
+        float[] samples = TestAudio.ReadAll(decoded);
+        Assert.AreEqual(2, decoded.Channels);
+
+        double xy = 0, xx = 0, yy = 0;
+        for (int i = 4800; i < 43200; i++)
+        {
+            double expected = (0.25 * Math.Sin(2 * Math.PI * 440 * i / 48000)) + (0.25 * Math.Sin(2 * Math.PI * 1000 * i / 48000));
+            xy += samples[i * 2] * expected;
+            xx += samples[i * 2] * samples[i * 2];
+            yy += expected * expected;
+        }
+
+        Assert.IsGreaterThan(0.98, xy / Math.Sqrt(xx * yy));
+    }
+
+    [TestMethod]
+    public async Task CombineWithOneStemTranscodesItAsUsual()
+    {
+        string song = NewSong(_root.FullName, "Song");
+        File.WriteAllBytes(Path.Combine(song, "guitar.wav"), TestAudio.Wav(24000, 48000, 1, (n, _) => 0.25f));
+
+        var packed = await PackSong(song, new PackOptions(CombineStems: true));
+
+        Assert.AreEqual(JobItemStatus.Succeeded, packed.Status, packed.ErrorMessage);
+        var read = SngReader.Read(packed.OutputPath!, TestContext.CancellationToken);
+        Assert.AreSequenceEqual(["guitar.opus"], [.. read.Files.Select(f => f.Name)]);
+    }
+
+    [TestMethod]
+    public async Task CombineFailsWhenSongOpusIsAlreadyTaken()
+    {
+        string song = NewSong(_root.FullName, "Song");
+        File.WriteAllBytes(Path.Combine(song, "guitar.wav"), TestAudio.Wav(24000, 48000, 1, (n, _) => 0.25f));
+        File.WriteAllBytes(Path.Combine(song, "drums.wav"), TestAudio.Wav(24000, 48000, 1, (n, _) => 0.25f));
+        File.WriteAllText(Path.Combine(song, "notes.txt"), "x");
+        var plan = await PackPlanner.PlanAsync(song, cancellationToken: TestContext.CancellationToken);
+        plan = plan with { Included = [.. plan.Included, new SngSourceFile("song.opus", Path.Combine(song, "notes.txt"), 1)] };
+        string temp = Directory.CreateDirectory(Path.Combine(_root.FullName, "tmp")).FullName;
+
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            new OpusPackTranscoder().CombineAsync(plan, temp, 96, progress: null, TestContext.CancellationToken));
+    }
+
     [TestMethod]
     public void LinearResamplerPassesThroughExactly()
     {

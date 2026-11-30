@@ -9,6 +9,7 @@ using ChartShared.Core.Charting.Layout;
 using ChartShared.Core.Charting.Playtest;
 using ChartShared.Core.Jobs;
 using ChartShared.Core.Launching;
+using ChartShared.Core.Packing;
 using ChartShared.UI.Services;
 using ChartShared.UI.ViewModels;
 
@@ -307,8 +308,9 @@ namespace ChartBuilder.Services
         /// <summary>The export dialog's if-exists choice the last time it was confirmed. Null for Chart Packer's policy.</summary>
         public OverwritePolicy? LastExportPolicy { get; set; }
 
-        /// <summary>Whether the export dialog's auto-transcode to Opus was on the last time it was confirmed. Off by default.</summary>
-        public bool LastTranscodeToOpus { get; set; }
+        /// <summary>What the export dialog's Audio Processing was the last time it was confirmed. None by default, as the old transcode check box was off.</summary>
+        [JsonConverter(typeof(JsonStringEnumConverter<AudioProcessing>))]
+        public AudioProcessing LastAudioProcessing { get; set; } = AudioProcessing.None;
 
         /// <summary>The export dialog's Opus quality the last time it was confirmed, in kbps per stereo stem.</summary>
         public int LastTranscodeBitrateKbps { get; set; } = 128;

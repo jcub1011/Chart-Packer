@@ -2078,10 +2078,30 @@ Saving also changes song.ini:
     <comment>{0} is the renamed .sng.</comment>
   </data>
   <data name="ExportSngTranscodeLabel" xml:space="preserve">
-    <value>Convert non-Opus audio to Opus</value>
+    <value>Audio Processing</value>
+    <comment>The export dialog's audio processing dropdown label.</comment>
+  </data>
+  <data name="ExportSngAudioNone" xml:space="preserve">
+    <value>None</value>
+    <comment>Audio Processing choice: pack the audio as it is.</comment>
+  </data>
+  <data name="ExportSngAudioPackToOpus" xml:space="preserve">
+    <value>Pack Audio to Opus</value>
+    <comment>Audio Processing choice: transcode non-Opus stems to Opus.</comment>
+  </data>
+  <data name="ExportSngAudioCombineStems" xml:space="preserve">
+    <value>Combine Stems to Single Track</value>
+    <comment>Audio Processing choice: mix the stems into one Opus track.</comment>
+  </data>
+  <data name="ExportSngStemWillCombine" xml:space="preserve">
+    <value>will be combined into song.opus</value>
+    <comment>A stem's note in the export dialog when the stems are being combined into one track.</comment>
+  </data>
+  <data name="ExportSngCombineNote" xml:space="preserve">
+    <value>The stems are decoded from their original files, mixed at their recorded levels and encoded once. The games can no longer mute or solo an instrument, and stems that peak together can clip. Preview and crowd stay separate.</value>
   </data>
   <data name="ExportSngTranscodeUnavailable" xml:space="preserve">
-    <value>Opus transcoding isn't in this build, so Export stays disabled while this is checked with non-Opus stems. Convert the stems to .opus first, or uncheck to pack as-is.</value>
+    <value>Opus encoding isn't in this build, so Export stays disabled while Audio Processing is Pack Audio to Opus with non-Opus stems, or Combine Stems to Single Track. Convert the stems to .opus first, or set Audio Processing to None to pack as-is.</value>
   </data>
   <data name="ExportSngTranscodeBlockedProblem" xml:space="preserve">
     <value>Opus transcoding isn't available in this build.</value>

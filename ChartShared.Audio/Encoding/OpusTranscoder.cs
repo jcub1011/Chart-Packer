@@ -1,4 +1,5 @@
 using ChartShared.Audio.Decoding;
+using ChartShared.Audio.Mixing;
 using ChartShared.Core.Jobs;
 using ChartShared.Core.Packing;
 using ChartShared.Core.Scanning;
@@ -276,6 +277,111 @@ public sealed class OpusPackTranscoder : IPackTranscoder
         ArgumentException.ThrowIfNullOrWhiteSpace(tempFolder);
 
         return Task.Run(() => Transcode(plan, tempFolder, bitrateKbps, progress, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>The name the combined track packs as.</summary>
+    public const string CombinedName = "song.opus";
+
+    public Task<IReadOnlyList<SngSourceFile>> CombineAsync(
+        PackPlan plan,
+        string tempFolder,
+        int bitrateKbps,
+        IProgress<ExportProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentException.ThrowIfNullOrWhiteSpace(tempFolder);
+
+        return Task.Run(() => Combine(plan, tempFolder, bitrateKbps, progress, cancellationToken), cancellationToken);
+    }
+
+    private static bool IsMixable(SngSourceFile file) =>
+        AudioStems.StemOf(file.StoredName) is { } stem && stem is not (AudioStems.Preview or AudioStems.Crowd);
+
+    private static IReadOnlyList<SngSourceFile> Combine(
+        PackPlan plan,
+        string tempFolder,
+        int bitrateKbps,
+        IProgress<ExportProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        var mixable = plan.Included.Where(IsMixable).ToList();
+        if (mixable.Count < 2)
+            return Transcode(plan, tempFolder, bitrateKbps, progress, cancellationToken);
+
+        var others = plan.Included.Where(f => !IsMixable(f)).ToList();
+        if (others.Any(f => f.StoredName.Equals(CombinedName, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidDataException($"'{CombinedName}' is already in the song, so the stems can't be combined into it.");
+
+        var stems = mixable.Select(f => AudioStems.StemOf(f.StoredName)!).ToList();
+        if (stems.Distinct(StringComparer.OrdinalIgnoreCase).Count() != stems.Count)
+            throw new InvalidDataException("Two files are the same stem, so the stems can't be combined.");
+
+        // Everything that isn't mixed is handled as an ordinary pack: its own transcode, or passed through.
+        var rest = Transcode(plan with { Included = others }, tempFolder, bitrateKbps, null, cancellationToken);
+
+        // Decoded from the originals, so the mix is encoded once rather than once per stem and then again.
+        var sources = new List<IPcmSource>(mixable.Count);
+        string target = Path.Combine(tempFolder, CombinedName);
+        try
+        {
+            foreach (SngSourceFile file in mixable)
+            {
+                sources.Add(AudioDecoder.Open(
+                    new FileStream(file.SourcePath, FileMode.Open, FileAccess.Read, FileShare.Read), file.SourcePath));
+            }
+
+            var mixer = new StemMixer([.. stems.Select((s, i) => KeyValuePair.Create(s, sources[i]))]);
+            var mix = new MixedPcmSource(mixer);
+            var fileProgress = progress is null
+                ? null
+                : new Progress<TranscodeFileProgress>(p => progress.Report(new ExportProgress(
+                    ExportPhase.Transcoding, 0, 1, "song", Math.Clamp(p.Fraction, 0, 1))));
+
+            using (var output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None))
+                OpusTranscoder.Transcode(mix, output, bitrateKbps, CombinedName, fileProgress, cancellationToken, "song");
+            progress?.Report(new ExportProgress(ExportPhase.Transcoding, 1, 1, "song", 1));
+        }
+        catch
+        {
+            foreach (var source in sources)
+                source.Dispose();
+            sources.Clear();
+            try
+            {
+                File.Delete(target);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+
+            throw;
+        }
+
+        foreach (var source in sources)
+            source.Dispose();
+
+        // The combined track takes the place of the first stem it replaces.
+        var combined = new SngSourceFile(CombinedName, target, new FileInfo(target).Length);
+        var included = new List<SngSourceFile>(rest.Count + 1);
+        bool placed = false;
+        int next = 0;
+        foreach (SngSourceFile file in plan.Included)
+        {
+            if (IsMixable(file))
+            {
+                if (!placed)
+                    included.Add(combined);
+                placed = true;
+            }
+            else
+            {
+                // Transcode keeps one entry per file, in order.
+                included.Add(rest[next++]);
+            }
+        }
+
+        return included;
     }
 
     private static IReadOnlyList<SngSourceFile> Transcode(
